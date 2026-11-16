@@ -12,6 +12,7 @@ Reading rule: open the area's `NOTES.md` first, then only active specs (draft/re
 
 | doc | kind | status | updated | summary |
 |---|---|---|---|---|
+| [labeling-parity.md](transcription/labeling-parity.md) | spec | draft | 2026-10-26 | Parity with the client's transcriber: four automated phrases added, keyterm=Abstrakt on call requests (+30 % spend). |
 | [late-url-sweep.md](transcription/late-url-sweep.md) | spec | in-progress | 2026-10-21 | URLs arriving after the 24 h poller window: LastModifiedDate tick + 45 d floor, retry cap, honest Hub states. |
 | [cloudcall-url-heal.md](transcription/cloudcall-url-heal.md) | spec | draft | 2026-09-18 | Expired CloudCall URLs: one-off re-mint recovery (Software Advice) and the stamp-cloudcall-urls refresh/expiry patch. |
 | [search-endpoint.md](transcription/search-endpoint.md) | spec | ready | 2026-09-09 | Transcript search for the call-quality team: filterable, cursor-paged GET /api/transcripts over produced transcripts. |
@@ -43,6 +44,9 @@ Reading rule: open the area's `NOTES.md` first, then only active specs (draft/re
 
 | doc | kind | status | updated | summary |
 |---|---|---|---|---|
+| [insights-export.md](appointment-emails/insights-export.md) | spec | in-progress | 2026-11-10 | Hub: CSV per transcribed call with the table's visible columns (call facts + AI insights), selected rows or a job. |
+| [salesmanship-multiple-scorers.md](appointment-emails/salesmanship-multiple-scorers.md) | spec | in-progress | 2026-10-26 | Several AIQ users score one call: one Salesmanship card per scorer, all cards in the flyout and the column, no average. |
+| [pitch-dq-flag.md](appointment-emails/pitch-dq-flag.md) | spec | in-progress | 2026-10-26 | Pitches: Potential DQ column from the insights extraction checked against the CID qualifiers; filter, sort, no backfill. |
 | [salesmanship-scorecard.md](appointment-emails/salesmanship-scorecard.md) | spec | in-progress | 2026-10-21 | AM fills a Salesmanship card per call in the Hub flyout; written to SF (new record type), mirrored at once, filterable. |
 | [hub-records-summary.md](appointment-emails/hub-records-summary.md) | spec | draft | 2026-10-13 | Procedural sentence above the Hub table (count, excellent, DM, needs review, avg stars) from one aggregate query. |
 | [hub-vs-transcriber-delta.md](appointment-emails/hub-vs-transcriber-delta.md) | spec | draft | 2026-10-08 | What the auto-transcriber transcribes that the Hub never shows: three classes measured on PROD, client questions. |

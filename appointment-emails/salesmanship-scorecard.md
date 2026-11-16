@@ -121,14 +121,17 @@ Task slot. See Open questions.
 
 - **Both views** (Appointments and Pitches) for now; scope down if the
   client says so.
-- **One Salesmanship card per call.** First submit creates; a later
-  submit on the same call patches the same card. The Hub never creates
-  a second card for one call.
-- **Status and Completed Date are not set**; Salesforce defaults apply
-  (card stays "Open"). `Completed_By1__c` is set to the AM's
-  Salesforce user so the client can see who scored it (72 of 77 active
-  app users have `sp_user.sfdc_id`; without one the field is omitted
-  and the card's CreatedBy is the integration user).
+- ~~**One Salesmanship card per call.**~~ Superseded 2026-10-26 by
+  [salesmanship-multiple-scorers.md](salesmanship-multiple-scorers.md):
+  one card per (call, scorer), the column shows every card.
+- **Every submit closes the card** (client ask of 2026-10-22, reversing
+  the 2026-10-12 answer below): create and update both send
+  `Status__c = Closed` (the picklist has only Open / Closed),
+  `Completed_Date__c` = today in the report time zone and
+  `Completed_By1__c` = the submitting user's Salesforce user. A uDab
+  user without `sp_user.sfdc_id` gets a 409 before any Salesforce call,
+  so a card is never closed without a scorer (72 of 77 active app users
+  had an sfdc_id on 2026-10-12; the client says everyone does).
 - **Caller: send `Caller__c` = Task owner, unconditionally.** Today
   the trigger overwrites it with the contact's owner, so sending it is
   harmless; if the client adds a before-insert exemption (asked
@@ -424,7 +427,9 @@ seeded all-time population (91k rows, 19.5k cards): filters `scored`
    checklist.
 2. ~~Status / Completed Date~~ — answered 2026-10-12: the existing SF
    automations stay as they are; the Hub leaves the card Open and does
-   not set `Completed_Date__c`.
+   not set `Completed_Date__c`. **Superseded 2026-10-22**: the client's
+   feedback doc asks for status, completed date and completed by on
+   submit; built on `hub-misc-feat` (Status Closed, see above).
 3. ~~Caller = contact owner~~ — answered 2026-10-12: no further trigger
    change. The before-insert handler keeps replacing the `Caller__c`
    we send (the Task owner) with the contact's owner; the Hub still

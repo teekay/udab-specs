@@ -2,12 +2,157 @@
 kind: notes
 status: done
 area: appointment-emails
-updated: 2026-10-08
+updated: 2026-11-10
 repos: [udab-server, udab-client]
 summary: "Living reference: how the Appointment Calls queue works today (population, kinds, transcript state, export); specs are history."
 ---
 
 # Appointment Calls queue — how it works today
+
+## Insights export round 2, 2026-11-10 — built, unmerged (`hub-insights-export-cols` in both repos)
+
+Client: "the same columns that show up in the table", minus images.
+Decided: the visible columns (the Columns menu now shapes the export
+too), in table order, no Recording, no Salesmanship, times in Central.
+The client sends `columns` (visible keys) on both export paths; the
+server expands each key into CSV columns (`TABLE_COLUMNS`, keyed like
+the client's column arrays — keep in step). Details in
+[insights-export.md](insights-export.md) "Round 2". Server 103 in
+`test_appointment_calls.py`, client whole suite green. Same day, round 3
+tweaks on the same branches: file names scoped by the view's kinds
+(`pitch-call-insights_…`, generic `call-…` for a mix, both formats), lead
+column renamed `Call date (CT)`, Columns control moved from the header to
+a strip above the table; "Select all within the filters" pending.
+
+## Insights export, 2026-11-07 — shipped (udab-server, udab-client #410)
+
+Spec: [insights-export.md](insights-export.md). The CEO/CMO's ask (via
+Anna): the AI insights of the transcribed calls as a CSV, same scope as
+the transcript export. `GET /appointment-calls/export` takes
+`format=transcripts|insights` (default transcripts); `POST /exports`
+takes `format` next to the filters and the job writes a `.csv` under the
+same prefix, pre-signed with `text/csv`. One row per transcribed call:
+identifiers, an `Insights` status cell (rows whose insights are pending
+/ failed / not analysed stay in, blank), then the appointment section,
+the pitch section (each present when the export holds a call of that
+kind or a completed insight stored under it — re-dispositioned calls keep
+their generated kind; the job decides from the `kinds` filter plus a
+DISTINCT over the rows' stored kinds) and the shared section. Lists are
+one cell with LF line breaks; the writer quotes them, puts CRLF between
+records, a UTF-8 BOM up front, and a leading space before cells that
+start with `=`, `+`, `-` or `@`. Client: "Export selected" and "Download
+all" are split buttons (main part = transcripts as before, caret lists
+both formats); the stored job carries `format`. Server-side labels
+(`URGENCY_LABELS` …) duplicate `appointment-calls.js` — keep them in
+step, as with `KIND_LABELS`. Fixed in passing:
+`AppointmentCallExportRequest` was missing every filter added since
+round 4, so "Download all" silently dropped them. Tests: server 97 in
+`test_appointment_calls.py`, client whole suite 1,802.
+
+## Client feedback round, 2026-10-22 — built, unmerged (`hub-misc-feat` in both repos)
+
+The client's Google Doc (11 items, three Loom videos; the intermediary
+relays the asks and adds her own proposals). Built this round, both
+repos on `hub-misc-feat`, tests green (server 86 in
+`test_appointment_calls.py`, client 1,728 whole suite):
+
+- **DARTS is gone** (the client retired the card): column, flyout
+  section, `darts` sort, the per-row DARTS subquery in `_base_select`,
+  item fields `darts_score` / `scorecard`. `_scorecard_subquery`'s
+  scored-beats-blank ordering is `Stars_Count__c > 0` only now.
+- **Click to expand** (video 1): an insight cell with truncated text or
+  a capped list expands in place on click, inside its column, and
+  swallows the click so the row does not open the flyout; pills, counts
+  and placeholders still open the row. `AppointmentCallInsightCell`
+  `expandable` / `expanded`.
+- **Columns menu** (video 2; the intermediary's proposal, modelled on
+  Prospect Search): per-view hide/show, remembered per user in the view
+  preferences as `hidden_columns: {appointments: [...], pitches: [...]}`.
+  The client's own example, Meeting type, is folded under Meeting date
+  (the `meeting_type` column and its sort are gone; no filter existed).
+- **Contact links** (video 3): column "Prospect" → "Contact"; the name
+  links to the Salesforce record in the row (the one row click that does
+  not open the flyout) and in the flyout header; the task link reads
+  "Call Task" instead of the id; the Links card gains "Contact in
+  Salesforce". Server: `contact.sf_url` (`/lightning/r/Contact|Lead/{id}/view`
+  by id prefix, `sf_who_url()`).
+- **Default sort**: Appointments open on `urgency desc`
+  (`DEFAULT_SORT_BY_VIEW`); a stored sort equal to the old page-wide
+  default (`called_at desc`) opens on the view default too, any other
+  stored sort is kept. Switching views resets the sort only when the
+  other view has no column for it. Pitches stay on `called_at desc`
+  (Anna, 2026-10-22: the urgency default is for Appointments only).
+- **Dev phase on Pitches** (Anna confirmed the shape 2026-10-22): column
+  "Dev phase · outcome" from the contact's or lead's `DevPhase__c` /
+  `DevOutcome__c` **as they stand now**, not as they were on the call
+  (that is the point: hide pitches on contacts that have since booked);
+  sort `dev_outcome` (phase, then outcome, missing last). Filter
+  `dev_outcomes_exclude` (CSV; `__blank__` = no outcome) names what to
+  leave out, so a value Salesforce adds later shows up instead of
+  vanishing from saved views; the client opens on `['Appt A']`, a view
+  saved before the filter keeps that default, an explicit `[]` means
+  everything. The picker lists outcomes under the phase they most often
+  sit in (`/filters` → `dev_outcomes: [{value, phase}]`, over the
+  population's people; "Appt A" is a "03 Lead" outcome), plus a Blank
+  group; group toggles and "Select all" are the mass toggle. Costs the
+  contact + lead joins on the Pitches count and key queries by default,
+  the first always-on optional join on that path (same cost as Search).
+  Export-all honours it like every other filter.
+- **Filters**: `sales_manager_ids` (account `Inside_Sales_Manager__c`;
+  PROD 2026-10-22: 984 of 987 active Pipeline Client accounts set, 19
+  users, all resolve; `sf_user` has no active flag, so departed
+  managers stay listed, as for Owner), `heat` (CSV 0–5, insight join),
+  `asks` (`yes` = close attempts > 0, `no` = 0), `grade` (CSV of whole
+  stars and/or `none`; `ROUND(grade_expr)`, and `_grade_payload` now
+  rounds half-up to agree with MySQL). `/filters` gains
+  `sales_managers`. Grade is an Appointments filter, heat and asks are
+  Pitches filters (`buildListParams` sends each view's own). Only
+  "Callback status" is still a coming-soon placeholder.
+- **Salesmanship submit** stamps `Status__c = Closed`,
+  `Completed_Date__c` (Central today) and `Completed_By1__c` on create
+  and on update; a uDab user without `sfdc_id` gets a 409 naming the
+  fix (admin sets the Salesforce user id) before any Salesforce call.
+
+- **Local preview data:** the volume + enrich seeds (SEEDVL) cover
+  everything here except the two Salesforce fields this round reads,
+  which the volume seed leaves blank. `scripts/local/seed_hub_feedback_fields.py`
+  (gitignored, add-on, idempotent, `--revert`) stamps
+  `Inside_Sales_Manager__c` on seed accounts (12 seeded AMs, ~5 % blank)
+  and `DevPhase__c`/`DevOutcome__c` on seed contacts and leads with the
+  PROD value set (Appt A ≈ 22 %, ~10 % blank, ~18 % phase only). Re-run
+  it after a reseed; restart fastapi so the 5-min filter-options cache
+  drops. Ran 2026-10-22 on this WSL stack.
+- **Browser QA, 2026-10-22 (Chrome DevTools agent on the local stack,
+  seed data, "All time" range):** items 1–8 and the 409 path pass. Fixed
+  from its findings the same evening: (a) switching views now restores
+  the sort each view was last used with in the visit (Pitches → Appointments
+  used to carry `called_at desc` over because Appointments has that
+  column too); (b) the Dev outcome control uses `collapsible-groups`
+  (group checkboxes with partial state, +/- expanders, groups start
+  collapsed, search expands) and reads "None" when nothing is selected;
+  (c) the Columns menu wraps long labels instead of scrolling sideways;
+  (d) the flyout record-line "Call Task" link is underlined like the
+  contact link. Not in this round: `GET …/building-image` answers 500
+  (Google Static Maps 403 on the local key, unhandled `HTTPStatusError`;
+  the cell degrades to "N/A", the browser logs it as a CORS failure).
+
+Deferred by Tomas (2026-10-22), each to its own PR with a spec first:
+**multiple Salesmanship cards per appointment** (Anna: yes, several
+people score the same call and all scores must show; open: who may
+score — account manager, sales manager —, how the table shows several,
+whether anything on our side needs a migration; built 2026-10-26 on
+`allow-multiple-salesmanship-scorers`, see
+[salesmanship-multiple-scorers.md](salesmanship-multiple-scorers.md):
+no migration, one card per scorer, the column shows every card, no
+average) and the
+**Potential DQ flag** (new AI extraction against the CID qualifiers; Anna: no
+backfill until asked; built 2026-10-26 on `hub-insights-dq-flag` in both
+repos, uncommitted, see [pitch-dq-flag.md](pitch-dq-flag.md) — one more
+list on the pitch prompt (r6), `dq_concern_count` + `dq_concern` items,
+Pitches column/filter/sort,
+PROD 2026-10-26: 98.5 % of Hub pitch calls sit on an account with a
+qualifiers paragraph, the CID's disqualifier / qualifier-value fields are
+empty on all of them, ≈ 20k pitch insight rows a month).
 
 ## Client feedback round, 2026-10-13 — built, unmerged (udab-client `hub-renames`, udab-server `hub-5star-scorecard` working tree)
 
@@ -614,7 +759,8 @@ work-state, no lifecycle, no writes — filters persisted per user via
   Called in UTC, Duration m:ss, SF Task link; missing → `—`, lines
   never dropped), a 70-dash separator, then the transcript. Names:
   `<YYYY-MM-DD_HHMM>_<account-slug>_<sf_task_sf_id>.txt`;
-  `appointment-call-transcripts_<YYYY-MM-DD>.zip`. No manifest.
+  `appointment-call-transcripts_<YYYY-MM-DD>.zip` (since 2026-11-10 the
+  stem follows the kinds: `pitch-call-…`, `call-…` for a mix). No manifest.
 - Client selection: **only `transcribed` rows are checkable** (the
   header checkbox selects the page's transcribed rows); the Set
   survives sort/paging and clears when filters change; cap 200 with a
