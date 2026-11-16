@@ -2,12 +2,43 @@
 kind: notes
 status: done
 area: appointment-emails
-updated: 2026-11-10
+updated: 2026-11-16
 repos: [udab-server, udab-client]
 summary: "Living reference: how the Appointment Calls queue works today (population, kinds, transcript state, export); specs are history."
 ---
 
 # Appointment Calls queue — how it works today
+
+## Parent Account and Success Lead filters — built, not merged (2026-11-16)
+
+Client ask via Anna ("add parent account and Success Lead as filters to
+Success Hub for Pitches and Appts"). No spec; working-tree edits in
+udab-server and udab-client.
+
+- **"Success Hub" is the client's name for the Account Management Hub**
+  (inferred: the only page with Pitches / Appointments views; not
+  confirmed with the client).
+- **"Success Lead" is the Salesforce label of `Account.Director__c`**
+  (User lookup; the model comment still says "Director"). Not to be
+  confused with `Sales_Manager_Director__c`, labelled "Delivery Lead",
+  or `Virtual_Marketing_Manager__c`, "Digital Success Manager".
+- `Director__c` reaches the mirror only since the client-portal sync
+  (2026-11-13, `PORTAL_ACCOUNT_FIELDS`); a local DB synced before that
+  has it NULL everywhere, so the picker is empty locally until a
+  re-sync. PROD replica 2026-11-16: 993 of 996 Hub accounts have one,
+  7 distinct people (three hold 980 of them).
+- Parent: `sf_account.ParentId`. PROD: 991 of 996 Hub accounts have a
+  parent, 626 distinct parents, all mirrored; parents are their own
+  record type ("Parent Account"), so never in the Hub population
+  themselves. Most parents have one child; the filter earns its keep on
+  the few big ones (largest: 180 children). The filter matches direct
+  children only (the QAFull sandbox has 9 Active accounts two levels deep).
+- Params `success_lead_ids`, `parent_account_ids`; options
+  `success_leads`, `parent_accounts` from the same one-pass filter
+  options query. No new join on the list path: both columns are on
+  `sf_account`, already joined.
+- Fixed on the way: `AppointmentCallExportRequest` had no `dq` field,
+  so exports ignored the Potential DQ filter.
 
 ## Insights export round 2, 2026-11-10 — built, unmerged (`hub-insights-export-cols` in both repos)
 
@@ -248,7 +279,6 @@ we're getting entries". PROD reader, 2026-10-13:
   tooltips say 5-star.
 - Not done: a Grade filter (still the "Coming soon" placeholder), and
   per-criterion display of the 5-star card (the client has not asked).
-
 
 ## Hub vs auto-transcriber population delta — draft for the client (2026-10-08)
 
