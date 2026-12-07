@@ -2,7 +2,7 @@
 kind: spec
 status: done
 area: appointment-emails
-updated: 2026-10-06
+updated: 2026-11-22
 repos: [udab-server, udab-client]
 summary: "Download all: Batch job zips every transcribed call matching the queue filters to S3; pre-signed URL, no table."
 ---
@@ -70,6 +70,10 @@ page changes.
   key for readiness, and a client-side give-up timer for failures.
 
 ## Deferred — Batch queue contention (Tomas, 2026-09-22)
+
+**Resolved 2026-11-22:** dedicated queue `udab-exports-prod` created;
+the export submits there (`queue="exports"`). The rest of this section
+is the original analysis.
 
 The export runs on the shared `main` Batch queue with
 `transcribe-calls-job`, landing-page operations and the

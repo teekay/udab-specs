@@ -2,7 +2,7 @@
 kind: notes
 status: done
 area: transcription
-updated: 2026-10-08
+updated: 2026-11-18
 repos: [udab-server, udab-client]
 summary: "Living reference: how the transcription pipeline works today; specs are history."
 ---
@@ -18,6 +18,7 @@ auto-transcribe (poller, every 1–2 min, EventBridge→Batch; app/commands/auto
   └─ transcription_jobs.create_job (app/services/transcription_jobs.py; also called by POST /api/transcription-jobs)
        ├─ SOQL against Salesforce LIVE (never the sf_task mirror) → snapshot into sp_transcription_job + sp_transcription_job_task
        └─ launch_job → transcribe-calls-job --job-id N (app/commands/transcribe_calls_job.py, CONCURRENCY = 5)
+            ├─ CloudCall only: GET /v2/customers/{user}/calls/{id} → Direction + Leg decide the channel swap; unsettled → task `failed` before Deepgram (no spend)
             ├─ Deepgram POST /v1/listen {"url": recording_url}  (app/services/deepgram_transcribe.py) — Deepgram fetches the audio from the vendor; we never hold audio bytes
             ├─ transcript_postprocess.build_transcript_result (app/services/transcript_postprocess.py)
             ├─ S3 abstrakt-intelligence/sf-task-transcripts/{sf_task_sf_id}.txt + .json  (transcript_s3_key / transcript_json_s3_key in app/models/transcription_job.py)
@@ -59,7 +60,7 @@ At most one transcript per SF Task, ever: all job rows for a Task share one S3 k
 
 | Host | Vendor | Channel swap | Deepgram URL | Retention |
 |---|---|---|---|---|
-| `api.us.cloudcall.com` | cloudcall | no (ch0 = rep) | as stored (direct MP3, token in query) | ~30 days; `URL_Expiry_Time__c` populated (95%) |
+| `api.us.cloudcall.com` | cloudcall | **per call**: only leg 2 of an outbound call (ch0 = prospect); see below | as stored (direct MP3, token in query) | ~30 days; `URL_Expiry_Time__c` populated (95%) |
 | `orum.com` | orum | **yes** (ch0 = prospect; empirically derived, re-verified 2026-07-26) | `?raw=true` appended (anonymous WAV, Range OK) | **days** — 400 at ~10 days (spike 2026-07-26); `URL_Expiry_Time__c` empty |
 | anything else | — | — | task `skipped` / `unsupported_vendor` | e.g. `orum-playground.fox-pangolin.ts.net`, someone's sandbox writing into prod SF |
 
@@ -67,13 +68,15 @@ At most one transcript per SF Task, ever: all job rows for a Task share one S3 k
 - ~20% of Orum Tasks carry no recording URL at all; Orum has no API, so they are untranscribable. Forward-looking feature: no backfill of old Orum calls; expired recordings surface as `failed` with the Deepgram fetch error (no Deepgram spend).
 - `playback_url()` (same module) is the in-browser player URL (Orum `?raw=true`, CloudCall direct) used by the Appointments page.
 - `Call_Recording_URL_Public__c` is the pipeline's field. The appointment-email matcher (`app/commands/appointment_email/process.py`) prefers `Call_Recording_URL_for_Portal__c` and falls back to Public. Verified in prod 2026-09-01: the Portal URL is **CloudCall-only** (never Orum), a different endpoint (`/customers/<user>/calls/recordingurl`) with the same `auth=` + `expiryDate=` token scheme — same ~30-day lifetime as the Public URL, no longevity advantage.
+- **CloudCall channel order follows the leg behind the URL, not the vendor** (verified by ear, 2026-11-18): channel 0 is the called party of that leg. Outbound leg 1 (the leg to the rep) → ch0 = rep, 12/12. Outbound leg 2 (the leg to the prospect) → ch0 = prospect, 15/15. Inbound, leg 1 or 2 (single-record sessions) → ch0 = rep, 34/34. The worker reads `Direction` + `Leg` from `GET /v2/customers/{user}/calls/{id}` (`CloudCall.get_call`, one ~2.7 KB record, ~0.4 s, answers for calls 13 months old, 404 for an unknown id) and swaps only for outbound leg 2 (`cloudcall.prospect_on_first_channel`); `forwarded` records, a missing leg, a 404 or an API error fail the task before Deepgram and ride the normal failed-retry gate. The decision is stored as `channels_swapped` in the `.json`.
+- **Nothing in Salesforce or the URL reveals the leg.** Leg-2 links sit mostly on hand-logged Tasks (`CallType` NULL, Subject `Call`, link pasted by a person: 27 of 39 sampled were leg 2), but plugin-created Tasks carry them too (4 found, identical to leg-1 Tasks in every SF field incl. session id, Portal `CallId`, expiry). A `leg=1` query parameter on a pasted link says nothing (9 such links were leg 2). Both legs share the account in the URL path. Hence one lookup per CloudCall recording, none for Orum.
 - Dual-channel is assumed everywhere; the worker logs a warning (`_warn_if_not_dual_channel`) when Deepgram metadata reports < 2 channels (labels may be wrong, transcript still stored). Separately, postprocess falls back to per-channel flat text when the response has no `utterances`.
 
 ## CloudCall URL stamper (`app/commands/stamp_cloudcall_urls.py`, `app/services/cloudcall.py`)
 
 - Every minute (EventBridge→Batch, guarded by `identical_batch_job_active()`): SOQL live for Tasks with `synety__Call_Session_Id__c != null AND Call_Recording_URL_Public__c = null AND synety__Actual_Date_Time_of_Call__c >= now − --lookback-minutes` (default 120). Zero candidates → exit without touching CloudCall.
 - CloudCall: `https://ng-api.us.cloudcall.com`, `POST /v3/auth/login` (customer tier, `LicenseKey` header) then `GET /v2/customers/{user}/calls?from&to` **without `leg`** (listing window opens `LISTING_MARGIN_MINUTES = 10` earlier). Creds `cloudcall-license-key` / `cloudcall-username` / `cloudcall-password` in `sp_setting` (env `CLOUDCALL_*` as transitional fallback). Login is still one person's (`cgooding@`); a dedicated API user is an open ask.
-- Match rule (verified 10/10, 2026-07-30): `SessionID == synety__Call_Session_Id__c`, then exactly one record with `Leg == 1` and `CallRecordingAvailable`. Anything else → skip, retried next tick; the client's SF batch (`:00/:15/:30/:45`) remains the backstop. Never `leg=c`, never closest-wins, never leg 2 (different audio).
+- Match rule (verified 10/10, 2026-07-30; the stamper's own stamps are leg 1 by construction, but the URL already on a Task is not always leg 1 — see Vendors): `SessionID == synety__Call_Session_Id__c`, then exactly one record with `Leg == 1` and `CallRecordingAvailable`. Anything else → skip, retried next tick; the client's SF batch (`:00/:15/:30/:45`) remains the backstop. Never `leg=c`, never closest-wins, never leg 2 (different audio).
 - Stamp = `PATCH Task.Call_Recording_URL_Public__c`, then best-effort mirror `UPDATE sf_task ... WHERE sf_id = ? AND URL IS NULL` (`_update_mirror`). `task` is in the hourly `sfdc-stream` type list (`app/commands/sfdc/stream.py`, default `--hours 2`), so the mirror sees new Tasks and stamped URLs within ~1 h regardless. Never logs auth bodies or full recording URLs.
 
 ## Deepgram request and output
@@ -106,6 +109,9 @@ At most one transcript per SF Task, ever: all job rows for a Task share one S3 k
 - Presigned transcript URLs can fail with S3 `ExpiredToken` well before the 7-day TTL (server STS session expiry) — download right after minting; re-mint via `GET /api/sf-tasks/{id}/transcript`.
 
 ## Open threads
+
+- **Stored CloudCall transcripts from before the per-call lookup keep their labels (decided 2026-11-18: no backfill).** They assumed ch0 = rep, so outbound leg-2 ones stay reversed: population on 2026-11-18 was 547 hand-logged + 48,370 plugin-created CloudCall transcripts, roughly 70 % of the hand-logged ones affected plus a small unknown share of the rest. To fix a single one, delete its `completed` job-task row and re-request.
+- The insights text heuristic that guessed swapped labels (`apply_label_swap`) was removed 2026-11-18: it flipped 9 of 9 checked correct transcripts and missed 8 of 24 reversed ones. `sp_call_insight.labels_swapped` stays as a column, written `0` from now on; older rows keep their value and the Hub badge. The model's own `speaker_labels_suspect` flag is unchanged.
 
 - **Late recording URLs (2026-10-20).** CloudCall confirmation / follow-up calls get their URL days to weeks after the call (client-side bulk refresher; our stamper never matches them), after the poller's 24 h window; ≈ 1,250 Hub rows since 2026-09-01 never transcribed and shown as "Transcribing…". Fix (decided 2026-10-21, sweep rejected): the tick selects `LastModifiedDate >= now − 24 h AND CreatedDate >= now − 45 d` (the floor keeps the pre-rollout backlog out of the refresher's bulk re-stamp days), plus an attempt cap on `failed` rows (`MAX_FAILED_ATTEMPTS = 3`, built 2026-10-21) + honest Hub states — `late-url-sweep.md`. Stuck-count query (replica, Hub scope): `SELECT COUNT(*) FROM sf_task t JOIN sf_account a ON a.sf_id=t.AccountId AND a.RecordTypeId='012A0000000kZfwIAE' AND a.Status__c='Active' WHERE t.CreatedDate >= '2026-09-01' AND t.Call_Recording_URL_Public__c IS NOT NULL AND (t.CallDisposition LIKE 'Appointment%' OR t.CallDisposition='KDM Pitched') AND NOT EXISTS (SELECT 1 FROM sp_transcription_job_task j WHERE j.sf_task_sf_id=t.sf_id)` — 1,252 on 2026-10-20.
 

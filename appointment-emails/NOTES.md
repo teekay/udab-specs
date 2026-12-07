@@ -2,12 +2,43 @@
 kind: notes
 status: done
 area: appointment-emails
-updated: 2026-11-16
+updated: 2026-11-22
 repos: [udab-server, udab-client]
 summary: "Living reference: how the Appointment Calls queue works today (population, kinds, transcript state, export); specs are history."
 ---
 
 # Appointment Calls queue — how it works today
+
+## MRM tab — built, not merged (2026-11-25, `mrm_tab` in both repos)
+
+Spec: [hub-mrm-tab.md](hub-mrm-tab.md). Third Hub tab: Gong Monthly Results
+Meetings scored with Engage's 10-point prompt, rolled up per account.
+
+- **The tab is not a call view.** `AppointmentCallsPage` keeps `view` on the
+  call view and tracks the tab with `mrmOpen`; the call blocks are hidden with
+  `v-show`, so returning needs no reload. The tab is not stored in view
+  preferences.
+- **Active Pipeline accounts only.** A meeting rolls up to every Active
+  Pipeline Client account Gong linked at call level. Agency-only and unlinked
+  meetings are never read (client decision 2026-11-25), and neither are
+  meetings linked only to non-Active accounts (Tomas, same day). Status is
+  taken when the meeting is scored, so a backfill skips accounts that have
+  since cancelled.
+- **`sp_gong_call_insight*` is not the source.** Those are the Revenue Hub's
+  sales insights. MRM scores live in `sp_gong_mrm_score` and
+  `sp_gong_mrm_score_account`.
+- **`gong_call.call_type` cannot find MRMs on its own.** Calls on accounts
+  that are no longer current clients are labelled `sales`, MRMs included; the
+  title rule runs across both labels.
+- **`gong_call_sf_object` needs a forced index.** A filter on
+  `gong_call_party_id IS NULL` makes MySQL pick the party index and run for
+  minutes on PROD; use `FORCE INDEX (ix_gong_call_sf_object_call)` (the
+  scorer does, via `with_hint`).
+- **The 1-3 PSS scale is an outcome, not a score.** Renewing / not renewing /
+  cancelling; never averaged or banded with the 1-5 scale.
+- **Forward only.** `SCOPE_START` in `app/constants/mrm.py`; backfill with
+  `gong-mrm-score --since ... --until ...`.
+- **Not yet run against a real model.** Tests fake Bedrock.
 
 ## Parent Account and Success Lead filters — built, not merged (2026-11-16)
 
@@ -651,6 +682,12 @@ polls and keeps the job in localStorage. The selected-rows export and
 the job share one pipeline (`ExportArchive`, `iter_export_batches`,
 `run_export`); `EXPORT_S3_CONCURRENCY` is 10 (boto3's pool size).
 Merge checklist in the spec's "Follow-ups at PR time".
+
+**Queue (2026-11-22):** the job runs on the dedicated `udab-exports-prod`
+Batch queue (`queue="exports"` in `launch_job()`, name hard-coded in
+`app/services/aws.py` like the `data` queue), no longer on shared
+`main`. It is the only job there so far; `search-export`,
+`smartlead-export` and `export-contacts` still submit to `main`.
 ## Round 3b — mockup-shaped presentation — shipped (udab-client #320; 2026-09-16)
 
 Client-demo requirement: the page must *read* as the mockups taking
