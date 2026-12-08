@@ -130,6 +130,7 @@ Reading rule: open the area's `NOTES.md` first, then only active specs (draft/re
 
 | doc | kind | status | updated | summary |
 |---|---|---|---|---|
+| [salesforce-auth-modernization.md](infra/salesforce-auth-modernization.md) | spec | draft | 2026-12-08 | Off the SF username-password grant before 2027-02-20: client credentials for jobs, Salesforce sign-in for people. |
 | [server-code-cleanup.md](infra/server-code-cleanup.md) | spec | draft | 2026-12-01 | Ranked udab-server cleanup backlog (~5,000 removable lines): SF sync upsert, dead code, search criteria, vendor reports. |
 | [read-replica-rollout.md](infra/read-replica-rollout.md) | spec | in-progress | 2026-10-19 | Move all read traffic off the Aurora writer: auth middleware first, Hub sibling reads, then ~160 clean read routes. |
 

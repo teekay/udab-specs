@@ -2,12 +2,24 @@
 kind: notes
 status: done
 area: appointment-emails
-updated: 2026-11-22
+updated: 2026-12-07
 repos: [udab-server, udab-client]
 summary: "Living reference: how the Appointment Calls queue works today (population, kinds, transcript state, export); specs are history."
 ---
 
 # Appointment Calls queue — how it works today
+
+## Appointments page: contact links — built, not merged (2026-12-07, `appt-email-contact-link` in both repos)
+
+Client ask via Anna: on the appointment emails tab, link the contact to
+Salesforce. This is the Appointments page (`pages/appointments`), not the
+Hub, which has had the link since 2026-10-22.
+
+- List item and detail carry `contact_sf_url`, built with the Hub's
+  `sf_who_url()`; 270 of 1,720 local rows hold a Lead id in `contact_id`,
+  and those link to the Lead page.
+- The name links in the row (the click does not open the flyout) and in
+  the flyout title. Same `contact-link` look as the Hub.
 
 ## MRM tab — built, not merged (2026-11-25, `mrm_tab` in both repos)
 
