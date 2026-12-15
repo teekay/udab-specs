@@ -1,16 +1,16 @@
 ---
 kind: spec
-status: draft
+status: in-progress
 area: infra
-updated: 2026-12-08
+updated: 2026-12-11
 repos: [udab-server, abstrakt-intelligence-extension, udab-client]
 summary: "Off the SF username-password grant before 2027-02-20: client credentials for jobs, Salesforce sign-in for people."
 ---
 
 # Salesforce auth modernization — off the username-password grant
 
-Status: DRAFT (2026-12-08) — analysis and proposal; nothing built. The user-facing parts
-(sections 4 and 7) need product sign-off before any of slices 2–3 start.
+Status: IN-PROGRESS (2026-12-11) — phase 1 built locally, unmerged (section 5). The user-facing parts
+(sections 4 and 7) need product sign-off before phases 5–7 start.
 Server branch: `salesforce-auth-modernization`.
 
 ## 1. Why, and by when
@@ -140,6 +140,42 @@ Separate apps keep a leaked sign-in secret from yielding integration-user access
 exist in QAFull. One app with both flows enabled would work and is less admin effort; decide with
 the admin.
 
+### 3.4 QAFull as delivered (2026-12-11)
+
+The Salesforce developer set QAFull up and documented it ("AIQ - Authorization + API
+verification - QAFull"). What it fixes for the design:
+
+- **One** External Client App, "AIQ Integration", serves both flows (settles decision 5). Its
+  secret therefore yields System Administrator access through client credentials; treat it as an
+  admin credential.
+- Client credentials Run As user: Abstrakt Service User (`product@abstraktmg.com.qafull`), stated
+  to be the user AIQ uses in production today.
+- All endpoints on `https://amg--qafull.sandbox.my.salesforce.com` (authorize and token).
+- Callback URLs registered exactly as proposed: `https://api.abstraktintelligence.com/sf-oauth/callback`
+  and `https://local.abstraktintelligence.com:8800/sf-oauth/callback` (local: QAFull only). The
+  path is now fixed.
+- PKCE is required (`S256`).
+- **Refresh-token rotation is on**: every refresh returns a new refresh token and the old one
+  stops working. Several server processes and CLI jobs can act for the same person, so the
+  refresh must be serialized per user (row lock on `sp_user_token`) and the current access token
+  kept in that row for the others to reuse. A refresh that loses a race would otherwise log the
+  person out.
+- **A refresh token expires after 30 days without use.** This sets the upper bound for decision 1
+  and for the sequencer: a person idle for 30 days is treated as absent and the job falls back to
+  the integration user, as it does today when no stored credentials exist.
+- Only users assigned the **"AIQ OAuth Access"** permission set can sign in; others get
+  `OAUTH_APP_ACCESS_DENIED` ("user is not admin approved"). The callback must turn that into a
+  readable message, and assigning the set becomes part of onboarding an extension user.
+- Their examples use API v68.0; we stay on v62.0 (supported) — no change needed.
+- Credentials arrive through a one-time Keeper link; nothing secret is in the document.
+
+PROD (per Tomas, 2026-12-11): set up the same way, and the legacy login already is the product@
+service user, so switching a job to client credentials does not change who it runs as.
+
+Still open after this: the same setup in PROD (and who assigns the permission set to every
+extension user there before cutover), and whether login IP ranges affect token requests from the
+AIQ servers.
+
 ## 4. What changes for people
 
 ### 4.1 Extension popup
@@ -181,23 +217,54 @@ the admin.
   it depends on org session settings.
 - Deactivating a user in Salesforce or revoking the app for them cuts access on the next refresh.
 
-## 5. Slices
+## 5. Phases
 
-Ordered by risk to the deadline, each shippable alone.
+Revised 2026-12-11: migrate gradually, one integration at a time, least important first; the
+extension goes last. PROD has the same Salesforce setup as QAFull. Testing uses QAFull.
 
-1. **Integration user on client credentials.** Server only, no user impact, covers all 53 job and
-   route call sites. Blocked on the "AIQ Integration" app. Ship and soak first.
-2. **Server sign-in flow + dual-format tokens.** `/sf-oauth/*`, refresh-token storage, `Sfdc`
-   user mode, `validate_token` and the survey/sequencer readers accept both the old
-   password-bearing token and the new one. No user impact yet.
-3. **Extension shell with "Sign in with Salesforce".** Released while the old popup still works,
-   so people can update at their own pace before the deadline.
-4. **Embeds.** Replace the two inline forms.
-5. **Cutover and cleanup** (before 2027-02-20): remove `authenticate_user`, the password
-   endpoints, `set_credentials`; delete every old `sp_user_token` row (they hold passwords);
-   delete the four settings; remove the consumer key/secret constants and rotate the old secret.
+**Mechanism.** (Phase 1: `Sfdc(client_credentials=True)` opted one call site in; from phases 2–4
+it is the default and `client_credentials=False` opts out.) The client id and secret live in `sp_setting` (rotated on the Settings page, no redeploy):
+`sfdc-prod-client-id` / `sfdc-prod-client-secret` and the `sfdc-sandbox-*` pair. When either value
+of the active environment's pair is empty, the call site **falls back to the password grant** and
+logs a warning; there is no fallback on a failed token request. In production the token URL
+switches to `amg.my.salesforce.com`. Tokens are cached separately from password-grant tokens.
 
-Slice 1 alone keeps the back office running past the deadline; slices 2–4 keep people working.
+Consequences: a phase can deploy before the PROD values are entered (it keeps using the password
+grant until they are), and clearing the two settings rolls a migrated integration back without a
+deploy. The fallback and the four `(legacy login)` settings go away in the cleanup phase.
+
+**Settings page.** `sp_setting` gains `setting_group` and `sort_order`; `GET /settings` returns
+the group and orders by `sort_order, id`; the page lists ungrouped settings first, then one
+section per group (Salesforce, Email, CloudCall, Gong, WhatConverts, Dynadot, Microsoft Teams).
+New settings join a group by setting both columns in their migration.
+
+Known and unchanged: `GET /settings` returns every public setting's value, secrets included, to
+any signed-in user. The client secret is a System Administrator credential, as the existing
+service-user password in the same table already is. Masking `password` values for users without
+Manage Settings would be a separate change.
+
+| Phase | Scope | State |
+|---|---|---|
+| 1 | Settings (4 new rows, groups, page sections) + mechanism with fallback + `gtmetrix` (one read-only Account query). Migration `0631084bbee2`; server and client change together | **in PROD 2026-12-14**: `gtmetrix` got its token from `amg.my.salesforce.com` with the production client id and secret |
+| 2–4 | Collapsed into one change (decided 2026-12-14, after phase 1 worked in PROD): client credentials becomes the **default** for every `Sfdc()` that acts as the service user — all jobs and the service-user routes. `set_credentials()` (a person's own login) and `authenticate_user` stay on the password grant and the `login.salesforce.com` URL. Empty client settings still fall back to the password grant. Token log line names the grant. Deleting the four `sfdc-*` login settings waits for phase 8 | built locally 2026-12-14 on `sfdc-client-credentials-default`, unmerged; verified on QAFull (service user via client credentials, a user via `set_credentials` via password) |
+| 5 | Server sign-in (`/sf-oauth/start`, `/sf-oauth/callback`) + Talk Track as the pilot (decided 2026-12-15: on hold, so it can be tested in PROD without affecting anyone). Sign-ins live in a **new table** `sp_sf_oauth_token`, so `sp_user_token` and everything reading it stay untouched; no dual-format rows. `sf_oauth.act_as_user(sfdc, sf_user_id)` makes a client act as the person; refreshes hold a row lock because of rotation | built locally 2026-12-15 on `salesforce-sign-in`, unmerged, migration `f984022807bc`. Real sign-in not yet tested: needs the permission set |
+| 6 | Survey embed: same popup, plus reading `sp_sf_oauth_token` for its Salesforce writes. First real use of refresh. Before this: move `EXTENSION_ENCRYPT_KEY` out of source (see below) | — |
+| 7 | Extension "Sign in with Salesforce" | — |
+| 8 | Cleanup before 2027-02-20: remove password endpoints, `authenticate_user`, `set_credentials`, the hardcoded consumer key/secret; purge old `sp_user_token` rows | — |
+
+Notes from phase 5 (2026-12-15):
+
+- Talk Track needs the login only to know who the person is; it never calls Salesforce as them. The
+  login shows in `/talk-track/show/{id}`, not in `/talk-track/embed`, which trusts its signed link.
+- The survey panel inside a talk track still asks for a password until phase 6.
+- The callback address comes from the `aiq-api-base` setting only. Stage has no registered callback.
+- New AIQ tokens hold only a user id, encrypted with `EXTENSION_ENCRYPT_KEY`, a literal in
+  `app/constants/extension.py`. Once such a token is enough to write to Salesforce (phase 6 on), anyone
+  with the source could forge one, so the key must become a secret first. Changing it signs everyone out.
+- Sequencer (parked): create as the service user with `CreatedById` set to the person. Needs "Set Audit
+  Fields upon Record Creation" on the service user; off in QAFull as of 2026-12-15.
+
+Phases 1–4 have no user-visible effect. Phases 5–7 are the user-facing ones from section 4.
 
 ## 6. Verify before building
 
@@ -233,6 +300,7 @@ Product (PO / team):
 
 Technical / Salesforce admin:
 
-5. One app or two (3.3).
+5. ~~One app or two~~ — one app, "AIQ Integration" (3.4).
 6. Client credentials vs JWT bearer for the integration user (3.1).
-7. Who creates the apps in PROD and QAFull, and when — slice 1 cannot start without it.
+7. QAFull is done (3.4). PROD setup, and assigning "AIQ OAuth Access" to every extension user
+   there, must precede the PROD rollout of each slice.
