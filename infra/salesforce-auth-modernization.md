@@ -274,7 +274,10 @@ Notes from phase 5 (2026-12-15):
   - An inactive user is accepted as `CreatedById`; an id not in the org fails the record.
   - PROD has "Set Audit Fields upon Record Creation" on the service user (permission set "Audit Fields"),
     verified by query 2026-12-16; `CreatedById` is settable on create on both objects. "AIQ OAuth Access"
-    in PROD was assigned only to the service user that day.
+    in PROD: part of the permission set group "All Employees" since 2026-12-16 (398 active people), plus
+    Tom and the service user directly. All 234 active people with a stored extension/embed login are
+    covered. To check access, count members of the group too: assignments of the permission set alone
+    show only two people.
   - Of 11 people who started a run in the past year, 9 have a Salesforce id in AIQ, 2 use the extension
     or an embed (so would have a sign-in).
 
