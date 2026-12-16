@@ -247,7 +247,7 @@ Manage Settings would be a separate change.
 |---|---|---|
 | 1 | Settings (4 new rows, groups, page sections) + mechanism with fallback + `gtmetrix` (one read-only Account query). Migration `0631084bbee2`; server and client change together | **in PROD 2026-12-14**: `gtmetrix` got its token from `amg.my.salesforce.com` with the production client id and secret |
 | 2–4 | Collapsed into one change (decided 2026-12-14, after phase 1 worked in PROD): client credentials becomes the **default** for every `Sfdc()` that acts as the service user — all jobs and the service-user routes. `set_credentials()` (a person's own login) and `authenticate_user` stay on the password grant and the `login.salesforce.com` URL. Empty client settings still fall back to the password grant. Token log line names the grant. Deleting the four `sfdc-*` login settings waits for phase 8 | built locally 2026-12-14 on `sfdc-client-credentials-default`, unmerged; verified on QAFull (service user via client credentials, a user via `set_credentials` via password) |
-| 5 | Server sign-in (`/sf-oauth/start`, `/sf-oauth/callback`) + Talk Track as the pilot (decided 2026-12-15: on hold, so it can be tested in PROD without affecting anyone). Sign-ins live in a **new table** `sp_sf_oauth_token`, so `sp_user_token` and everything reading it stay untouched; no dual-format rows. `sf_oauth.act_as_user(sfdc, sf_user_id)` makes a client act as the person; refreshes hold a row lock because of rotation | built locally 2026-12-15 on `salesforce-sign-in`, unmerged, migration `f984022807bc`. Real sign-in not yet tested: needs the permission set |
+| 5 | Server sign-in (`/sf-oauth/start`, `/sf-oauth/callback`) + Talk Track as the pilot (decided 2026-12-15: on hold, so it can be tested in PROD without affecting anyone). Sign-ins live in a **new table** `sp_sf_oauth_token`, so `sp_user_token` and everything reading it stay untouched; no dual-format rows. `sf_oauth.act_as_user(sfdc, sf_user_id)` makes a client act as the person; refreshes hold a row lock because of rotation | built locally 2026-12-15 on `salesforce-sign-in`, unmerged, migration `f984022807bc`. Real sign-in tested on QAFull 2026-12-16: stored encrypted, requests run as the person, renewal and rotation work (also four at once), a rejected token recovers. PR #949. PROD needs the permission set on every Talk Track previewer |
 | 6 | Survey embed: same popup, plus reading `sp_sf_oauth_token` for its Salesforce writes. First real use of refresh. Before this: move `EXTENSION_ENCRYPT_KEY` out of source (see below) | — |
 | 7 | Extension "Sign in with Salesforce" | — |
 | 8 | Cleanup before 2027-02-20: remove password endpoints, `authenticate_user`, `set_credentials`, the hardcoded consumer key/secret; purge old `sp_user_token` rows | — |
@@ -262,7 +262,7 @@ Notes from phase 5 (2026-12-15):
   `app/constants/extension.py`. Once such a token is enough to write to Salesforce (phase 6 on), anyone
   with the source could forge one, so the key must become a secret first. Changing it signs everyone out.
 - Sequencer (parked): create as the service user with `CreatedById` set to the person. Needs "Set Audit
-  Fields upon Record Creation" on the service user; off in QAFull as of 2026-12-15.
+  Fields upon Record Creation" on the service user; granted in QAFull 2026-12-16, `CreatedById` is now settable on Contact and Company__c; creating a record not yet tested. PROD unchecked.
 
 Phases 1–4 have no user-visible effect. Phases 5–7 are the user-facing ones from section 4.
 
