@@ -281,6 +281,19 @@ Notes from phase 5 (2026-12-15):
   - Of 11 people who started a run in the past year, 9 have a Salesforce id in AIQ, 2 use the extension
     or an embed (so would have a sign-in).
 
+Gaps before the extension (checked in code 2026-12-16):
+
+- Surveys first, or together: the extension login is what stores the password the survey embed reads.
+- `validate_token` (`routes/extension.py`) rejects tokens without a password; it must accept both kinds.
+- New tokens carry no email. Six places in `routes/extension.py` read it from the token, two of them to
+  look up the person's extension settings. Take it from the synced Salesforce user.
+- Encryption key: use a new secret key for the new tokens only, and accept old-key tokens only when they
+  carry a password. Then nobody is signed out by the change (replaces the earlier note that they are).
+- "Reset Salesforce token" deletes only `sp_user_token`; it must also delete `sp_sf_oauth_token`.
+- The callback only hands its result to a page on our own origin; it needs a way back to the extension.
+- `launchWebAuthFlow` may not see the browser's Salesforce session (reports conflict, test it). A normal
+  Chrome window does; it would return the result through `externally_connectable`, without `identity`.
+
 Phases 1–4 have no user-visible effect. Phases 5–7 are the user-facing ones from section 4.
 
 ## 6. Verify before building
