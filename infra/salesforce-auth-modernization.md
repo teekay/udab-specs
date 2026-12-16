@@ -287,6 +287,20 @@ Notes from phase 5 (2026-12-15):
   - Of 11 people who started a run in the past year, 9 have a Salesforce id in AIQ, 2 use the extension
     or an embed (so would have a sign-in).
 
+Sign-in inside iframes (tested 2026-12-16, Chrome 158, Talk Track preview in a cross-site iframe, up to the
+real QAFull login page; Salesforce's reply simulated):
+
+- Plain iframe: works, the popup's result reaches the embedded page.
+- Outer page sends `Cross-Origin-Opener-Policy: same-origin`: the popup opens and can finish, but loses
+  its link to the iframe, and `window.open` returns null. Unknown whether logged-in Lightning sends it.
+- Iframe with `sandbox` and no `allow-popups`: no popup. None of our embeds do this: checked the
+  Salesforce components in QAFull (`surveyIFrame`, `talkTrackIFrame`, `dialerContactSurvey`,
+  `talkTrackPopout`, ...) and the extension templates.
+- So surveys must not depend on the popup's message. The signed embed link already says who the person
+  is: after the popup, the survey asks the server whether that person has a sign-in. A null from
+  `window.open` is then not proof of a blocked popup.
+- The real Talk Track embed (`/talk-track/embed`) has no login; only its survey panel does.
+
 Gaps before the extension (checked in code 2026-12-16):
 
 - Surveys first, or together: the extension login is what stores the password the survey embed reads.
