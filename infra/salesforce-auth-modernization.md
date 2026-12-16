@@ -261,8 +261,17 @@ Notes from phase 5 (2026-12-15):
 - New AIQ tokens hold only a user id, encrypted with `EXTENSION_ENCRYPT_KEY`, a literal in
   `app/constants/extension.py`. Once such a token is enough to write to Salesforce (phase 6 on), anyone
   with the source could forge one, so the key must become a secret first. Changing it signs everyone out.
-- Sequencer (parked): create as the service user with `CreatedById` set to the person. Needs "Set Audit
-  Fields upon Record Creation" on the service user; granted in QAFull 2026-12-16, `CreatedById` is now settable on Contact and Company__c; creating a record not yet tested. PROD unchecked.
+- Sequencer, calls channel (proposal 2026-12-16, separate PR after #949, not approved yet): act as the
+  person who started the run when they have a live sign-in, otherwise create as the service user with
+  `CreatedById` set to that person. Choose once, before the first record. If the sign-in dies mid-run,
+  switch to the service user. Never retry a record Salesforce rejected as the service user: it skips
+  validation rules. Never retry a timeout: the record may exist.
+  - Tested on QAFull 2026-12-16: the service user can set `CreatedById` on Contact and Company__c;
+    LastModifiedBy stays the service user. A contact without a phone was refused for a person ("The Phone
+    field cannot be blank") and accepted for the service user.
+  - PROD needs "Set Audit Fields upon Record Creation" on the service user; unchecked.
+  - Of 11 people who started a run in the past year, 9 have a Salesforce id in AIQ, 2 use the extension
+    or an embed (so would have a sign-in).
 
 Phases 1–4 have no user-visible effect. Phases 5–7 are the user-facing ones from section 4.
 
