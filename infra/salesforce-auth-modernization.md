@@ -272,7 +272,9 @@ Notes from phase 5 (2026-12-15):
     LastModifiedBy stays the service user. A contact without a phone was refused for a person ("The Phone
     field cannot be blank") and accepted for the service user.
   - An inactive user is accepted as `CreatedById`; an id not in the org fails the record.
-  - PROD needs "Set Audit Fields upon Record Creation" on the service user; unchecked.
+  - PROD has "Set Audit Fields upon Record Creation" on the service user (permission set "Audit Fields"),
+    verified by query 2026-12-16; `CreatedById` is settable on create on both objects. "AIQ OAuth Access"
+    in PROD was assigned only to the service user that day.
   - Of 11 people who started a run in the past year, 9 have a Salesforce id in AIQ, 2 use the extension
     or an embed (so would have a sign-in).
 
