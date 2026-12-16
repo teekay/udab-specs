@@ -248,7 +248,7 @@ Manage Settings would be a separate change.
 | 1 | Settings (4 new rows, groups, page sections) + mechanism with fallback + `gtmetrix` (one read-only Account query). Migration `0631084bbee2`; server and client change together | **in PROD 2026-12-14**: `gtmetrix` got its token from `amg.my.salesforce.com` with the production client id and secret |
 | 2–4 | Collapsed into one change (decided 2026-12-14, after phase 1 worked in PROD): client credentials becomes the **default** for every `Sfdc()` that acts as the service user — all jobs and the service-user routes. `set_credentials()` (a person's own login) and `authenticate_user` stay on the password grant and the `login.salesforce.com` URL. Empty client settings still fall back to the password grant. Token log line names the grant. Deleting the four `sfdc-*` login settings waits for phase 8 | built locally 2026-12-14 on `sfdc-client-credentials-default`, unmerged; verified on QAFull (service user via client credentials, a user via `set_credentials` via password) |
 | 5 | Server sign-in (`/sf-oauth/start`, `/sf-oauth/callback`) + Talk Track as the pilot (decided 2026-12-15: on hold, so it can be tested in PROD without affecting anyone). Sign-ins live in a **new table** `sp_sf_oauth_token`, so `sp_user_token` and everything reading it stay untouched; no dual-format rows. `sf_oauth.act_as_user(sfdc, sf_user_id)` makes a client act as the person; refreshes hold a row lock because of rotation | built locally 2026-12-15 on `salesforce-sign-in`, unmerged, migration `f984022807bc`. Real sign-in tested on QAFull 2026-12-16: stored encrypted, requests run as the person, renewal and rotation work (also four at once), a rejected token recovers. PR #949. PROD needs the permission set on every Talk Track previewer |
-| 6 | Survey embed: same popup, plus reading `sp_sf_oauth_token` for its Salesforce writes. First real use of refresh. Before this: move `EXTENSION_ENCRYPT_KEY` out of source (see below) | — |
+| 6 | Survey embed: same popup, plus reading `sp_sf_oauth_token` for its Salesforce writes. First real use of refresh. | — |
 | 7 | Extension "Sign in with Salesforce" | — |
 | 8 | Cleanup before 2027-02-20: remove password endpoints, `authenticate_user`, `set_credentials`, the hardcoded consumer key/secret; purge old `sp_user_token` rows | — |
 
@@ -258,9 +258,15 @@ Notes from phase 5 (2026-12-15):
   login shows in `/talk-track/show/{id}`, not in `/talk-track/embed`, which trusts its signed link.
 - The survey panel inside a talk track still asks for a password until phase 6.
 - The callback address comes from the `aiq-api-base` setting only. Stage has no registered callback.
-- New AIQ tokens hold only a user id, encrypted with `EXTENSION_ENCRYPT_KEY`, a literal in
-  `app/constants/extension.py`. Once such a token is enough to write to Salesforce (phase 6 on), anyone
-  with the source could forge one, so the key must become a secret first. Changing it signs everyone out.
+- Sign-ins have their own key (`services/sign_in_crypto.py`, setting `sf-sign-in-keys`, generated per
+  environment by the migration), separate from `EXTENSION_ENCRYPT_KEY`, a literal in the source. The
+  setting holds keys separated by spaces: the first encrypts, all decrypt. Rotate by adding one in front
+  and removing the old one after the longest login lifetime; removing it at once signs everyone out.
+- Every encrypted value is bound to a purpose (pending cookie, AIQ token, stored token). Before that the
+  pending cookie, which anyone can get, passed as a login on the extension routes (review 2026-12-16,
+  fixed before merge).
+- `GET /settings` gave every signed-in user all values, secrets included. Branch `hide-secret-settings`
+  empties them without Manage Settings; it must ship before or with #949.
 - Sequencer, calls channel (built 2026-12-16, branch `sequencer-salesforce-sign-in`, stacked on #949;
   `integration/record_creator.py`): act as the person who started the run if they have a live sign-in,
   else as the strategy creator if they do (kept as before, Tomas 2026-12-16), else create as the service
@@ -287,8 +293,7 @@ Gaps before the extension (checked in code 2026-12-16):
 - `validate_token` (`routes/extension.py`) rejects tokens without a password; it must accept both kinds.
 - New tokens carry no email. Six places in `routes/extension.py` read it from the token, two of them to
   look up the person's extension settings. Take it from the synced Salesforce user.
-- Encryption key: use a new secret key for the new tokens only, and accept old-key tokens only when they
-  carry a password. Then nobody is signed out by the change (replaces the earlier note that they are).
+- Accept tokens under the old source key only when they carry a password.
 - "Reset Salesforce token" deletes only `sp_user_token`; it must also delete `sp_sf_oauth_token`.
 - The callback only hands its result to a page on our own origin; it needs a way back to the extension.
 - `launchWebAuthFlow` may not see the browser's Salesforce session (reports conflict, test it). A normal
