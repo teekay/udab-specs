@@ -259,14 +259,17 @@ Notes from phase 5 (2026-12-15):
 - The survey panel inside a talk track still asks for a password until phase 6.
 - The callback address comes from the `aiq-api-base` setting only. Stage has no registered callback.
 - Sign-ins have their own key (`services/sign_in_crypto.py`, setting `sf-sign-in-keys`, generated per
-  environment by the migration), separate from `EXTENSION_ENCRYPT_KEY`, a literal in the source. The
-  setting holds keys separated by spaces: the first encrypts, all decrypt. Rotate by adding one in front
-  and removing the old one after the longest login lifetime; removing it at once signs everyone out.
+  environment by the migration), separate from `EXTENSION_ENCRYPT_KEY`, a literal in the source. It is not
+  a regular setting (udab-server #958, udab-client #447): never listed, edited or shown, only replaced
+  from the Settings page. Routine: stored sign-ins are re-encrypted at once, the old key retires after
+  about two days (the longest life of an AIQ token plus a day; raise `OVERLAP` with it). Emergency: the old
+  key stops, stored sign-ins are deleted, everyone signs in again. No table of its own for now (Tomas
+  2026-12-17); reconsider if API keys get the same treatment.
 - Every encrypted value is bound to a purpose (pending cookie, AIQ token, stored token). Before that the
   pending cookie, which anyone can get, passed as a login on the extension routes (review 2026-12-16,
   fixed before merge).
 - `GET /settings` gave every signed-in user all values, secrets included. Branch `hide-secret-settings`
-  empties them without Manage Settings (#955, top of the stack #949, #952). All three reach PROD together.
+  empties them without Manage Settings (#955). #949, #952 and #955 were merged to master 2026-12-17.
 - Sequencer, calls channel (built 2026-12-16, branch `sequencer-salesforce-sign-in`, stacked on #949;
   `integration/record_creator.py`): act as the person who started the run if they have a live sign-in,
   else as the strategy creator if they do (kept as before, Tomas 2026-12-16), else create as the service
