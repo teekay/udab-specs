@@ -247,7 +247,7 @@ Manage Settings would be a separate change.
 | 1 | Settings (4 new rows, groups, page sections) + mechanism with fallback + `gtmetrix` (one read-only Account query). Migration `0631084bbee2`; server and client change together | **in PROD 2026-12-14**: `gtmetrix` got its token from `amg.my.salesforce.com` with the production client id and secret |
 | 2–4 | Collapsed into one change (decided 2026-12-14, after phase 1 worked in PROD): client credentials becomes the **default** for every `Sfdc()` that acts as the service user — all jobs and the service-user routes. `set_credentials()` (a person's own login) and `authenticate_user` stay on the password grant and the `login.salesforce.com` URL. Empty client settings still fall back to the password grant. Token log line names the grant. Deleting the four `sfdc-*` login settings waits for phase 8 | **in PROD** (#945); verified on QAFull (service user via client credentials, a user via `set_credentials` via password) |
 | 5 | Server sign-in (`/sf-oauth/start`, `/sf-oauth/callback`) + Talk Track as the pilot (decided 2026-12-15: on hold, so it can be tested in PROD without affecting anyone). Sign-ins live in a **new table** `sp_sf_oauth_token`, so `sp_user_token` and everything reading it stay untouched; no dual-format rows. `sf_oauth.act_as_user(sfdc, sf_user_id)` makes a client act as the person; refreshes hold a row lock because of rotation | **in PROD 2026-12-17** (#949, #952, #955, #958; client #447), migration `f984022807bc`. Real sign-in tested on QAFull 2026-12-16: stored encrypted, requests run as the person, renewal and rotation work (also four at once), a rejected token recovers. PR #949. PROD needs the permission set on every Talk Track previewer |
-| 6 | Survey embed: same popup, plus reading `sp_sf_oauth_token` for its Salesforce writes. First real use of refresh. | — |
+| 6 | Survey embed: same popup, plus reading `sp_sf_oauth_token` for its Salesforce writes. First real use of refresh. | built locally 2026-12-17 on `survey-salesforce-sign-in`, no migration; not yet tried with a real sign-in |
 | 7 | Extension "Sign in with Salesforce" | — |
 | 8 | Cleanup before 2027-02-20: remove password endpoints, `authenticate_user`, `set_credentials`, the hardcoded consumer key/secret; purge old `sp_user_token` rows | — |
 
@@ -321,6 +321,23 @@ Review 2026-12-17 (code on master, PROD replica):
   would ask for a sign-in daily instead of every second day. Decide before phase 7; raise `OVERLAP` with it.
 - Email from the synced Salesforce user is safe: of 189 successful logins in 30 days, 175 match an active
   user's email, 13 match only an inactive user, 1 is unexplained.
+
+Decided 2026-12-17 (Tomas):
+
+- The log fix ships with the survey change. No purge of the tokens already logged.
+- The extension switches over gradually: the server accepts the old password tokens and the new ones side by
+  side, and `/aiq-extension/authenticate` stays until everyone has the new build. Hard stop: 2027-02-20.
+- A sign-in lasts 30 days. Done in phase 7; raise `OVERLAP` in `services/sign_in_key.py` with it.
+
+Survey design (phase 6):
+
+- The signed link says who the person is. `act_as_person` uses their sign-in, else the password the extension
+  stored, else the page asks for a sign-in; never the service user. No token in the page or in URLs.
+- Any save answers `sign_in: true` when Salesforce refuses the login. The page shows the sign-in, then sends the
+  same save again.
+- The page asks `GET /survey/sign-in` every 2 s while the popup is open, so it works when the popup is cut off.
+- `/sf-oauth/start?user_id=` refuses a sign-in by anyone but the person of the link.
+- `/survey/authenticate` and `/talk-track/login` are gone; the Talk Track embed gets a token without a password.
 
 Gaps before the extension (checked in code 2026-12-16):
 
