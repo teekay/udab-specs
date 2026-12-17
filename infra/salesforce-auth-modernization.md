@@ -266,7 +266,7 @@ Notes from phase 5 (2026-12-15):
   pending cookie, which anyone can get, passed as a login on the extension routes (review 2026-12-16,
   fixed before merge).
 - `GET /settings` gave every signed-in user all values, secrets included. Branch `hide-secret-settings`
-  empties them without Manage Settings; it must ship before or with #949.
+  empties them without Manage Settings (#955, top of the stack #949, #952). All three reach PROD together.
 - Sequencer, calls channel (built 2026-12-16, branch `sequencer-salesforce-sign-in`, stacked on #949;
   `integration/record_creator.py`): act as the person who started the run if they have a live sign-in,
   else as the strategy creator if they do (kept as before, Tomas 2026-12-16), else create as the service
