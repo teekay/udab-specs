@@ -247,8 +247,8 @@ Manage Settings would be a separate change.
 | 1 | Settings (4 new rows, groups, page sections) + mechanism with fallback + `gtmetrix` (one read-only Account query). Migration `0631084bbee2`; server and client change together | **in PROD 2026-12-14**: `gtmetrix` got its token from `amg.my.salesforce.com` with the production client id and secret |
 | 2–4 | Collapsed into one change (decided 2026-12-14, after phase 1 worked in PROD): client credentials becomes the **default** for every `Sfdc()` that acts as the service user — all jobs and the service-user routes. `set_credentials()` (a person's own login) and `authenticate_user` stay on the password grant and the `login.salesforce.com` URL. Empty client settings still fall back to the password grant. Token log line names the grant. Deleting the four `sfdc-*` login settings waits for phase 8 | **in PROD** (#945); verified on QAFull (service user via client credentials, a user via `set_credentials` via password) |
 | 5 | Server sign-in (`/sf-oauth/start`, `/sf-oauth/callback`) + Talk Track as the pilot (decided 2026-12-15: on hold, so it can be tested in PROD without affecting anyone). Sign-ins live in a **new table** `sp_sf_oauth_token`, so `sp_user_token` and everything reading it stay untouched; no dual-format rows. `sf_oauth.act_as_user(sfdc, sf_user_id)` makes a client act as the person; refreshes hold a row lock because of rotation | **in PROD 2026-12-17** (#949, #952, #955, #958; client #447), migration `f984022807bc`. Real sign-in tested on QAFull 2026-12-16: stored encrypted, requests run as the person, renewal and rotation work (also four at once), a rejected token recovers. PR #949. PROD needs the permission set on every Talk Track previewer |
-| 6 | Survey embed: same popup, plus reading `sp_sf_oauth_token` for its Salesforce writes. First real use of refresh. | PR #962 (2026-12-17), no migration. Tested on QAFull with a stored password, a refused password followed by a real sign-in, and saves with the sign-in. Open: try it inside Salesforce in PROD |
-| 7 | Extension "Sign in with Salesforce" | — |
+| 6 | Survey embed: same popup, plus reading `sp_sf_oauth_token` for its Salesforce writes. First real use of refresh. | merged 2026-12-17 (#962), no migration. Tested on QAFull with a stored password, a refused password followed by a real sign-in, and saves with the sign-in. Open: try it inside Salesforce in PROD |
+| 7 | Extension "Sign in with Salesforce" | built locally 2026-12-17, not yet tried with a real sign-in: `udab-server` branch `extension-salesforce-sign-in`, extension branch `salesforce-sign-in` (3.5.5). No migration |
 | 8 | Cleanup before 2027-02-20: remove password endpoints, `authenticate_user`, `set_credentials`, the hardcoded consumer key/secret; purge old `sp_user_token` rows | — |
 
 Notes from phase 5 (2026-12-15):
@@ -343,17 +343,24 @@ Survey design (phase 6):
   KDM or qualification save is resent.
 - Local testing: surveys opened through the ngrok tunnel can't use the sign-in (callback not registered there).
 
-Gaps before the extension (checked in code 2026-12-16):
+Extension design (phase 7, 2026-12-17). Replaces the mechanism in 4.1:
 
-- Surveys first, or together: the extension login is what stores the password the survey embed reads.
-- `validate_token` (`routes/extension.py`) rejects tokens without a password; it must accept both kinds.
-- New tokens carry no email. Six places in `routes/extension.py` read it from the token, two of them to
-  look up the person's extension settings. Take it from the synced Salesforce user.
-- Accept tokens under the old source key only when they carry a password.
-- "Reset Salesforce token" deletes only `sp_user_token`; it must also delete `sp_sf_oauth_token`.
-- The callback only hands its result to a page on our own origin; it needs a way back to the extension.
-- `launchWebAuthFlow` may not see the browser's Salesforce session (reports conflict, test it). A normal
-  Chrome window does; it would return the result through `externally_connectable`, without `identity`.
+- 3.5.5 offers only "Sign in with Salesforce" (Tomas). A password login from an older version survives the update
+  and works until it expires or the person logs out. Older versions keep logging in with a password.
+- The popup asks `GET /aiq-extension/sign-in-url` and opens it in a normal Chrome window, so an existing Salesforce
+  session is used. The address comes from the server because only the registered one works, and the extension may
+  talk to another one (ngrok).
+- `/sf-oauth/callback` sends the login to the extension by its ID (`EXTENSION_ID`, the hash of the manifest's `key`)
+  through `externally_connectable`, limited to `/sf-oauth/*`. No new Chrome permission. `background.js` stores it.
+- People are identified by `sf_user.Username`: it is what they typed before, so logs, version and settings stay
+  under the same name. In PROD it equals the email for 233 of 234 people; the last one has settings under it.
+- `validate_token` takes both kinds. A new token also needs a stored sign-in, so "Reset Salesforce token", which now
+  deletes both kinds, ends it at once. Tokens made from a signed embed link are identity only and refused there.
+- Sign-ins last 30 days (`SIGN_IN_TTL`); a routinely replaced key therefore works on for 31 days.
+- A Salesforce user AIQ doesn't know yet is synced during the sign-in.
+
+Rollout: server first. Then set the `VERSION` repository variable of the extension to 3.5.5 and build the zip. Setting
+a person's version to 3.5.5 on the Versions tab makes an older install ask for the update.
 
 Phases 1–4 have no user-visible effect. Phases 5–7 are the user-facing ones from section 4.
 
