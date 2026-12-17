@@ -2,16 +2,15 @@
 kind: spec
 status: in-progress
 area: infra
-updated: 2026-12-11
+updated: 2026-12-17
 repos: [udab-server, abstrakt-intelligence-extension, udab-client]
 summary: "Off the SF username-password grant before 2027-02-20: client credentials for jobs, Salesforce sign-in for people."
 ---
 
 # Salesforce auth modernization — off the username-password grant
 
-Status: IN-PROGRESS (2026-12-11) — phase 1 built locally, unmerged (section 5). The user-facing parts
-(sections 4 and 7) need product sign-off before phases 5–7 start.
-Server branch: `salesforce-auth-modernization`.
+Status: IN-PROGRESS (2026-12-17) — phases 1–5 and the Sequencer are in PROD. Left: surveys (phase 6),
+the extension (7), cleanup (8). See "Review 2026-12-17" in section 5.
 
 ## 1. Why, and by when
 
@@ -246,8 +245,8 @@ Manage Settings would be a separate change.
 | Phase | Scope | State |
 |---|---|---|
 | 1 | Settings (4 new rows, groups, page sections) + mechanism with fallback + `gtmetrix` (one read-only Account query). Migration `0631084bbee2`; server and client change together | **in PROD 2026-12-14**: `gtmetrix` got its token from `amg.my.salesforce.com` with the production client id and secret |
-| 2–4 | Collapsed into one change (decided 2026-12-14, after phase 1 worked in PROD): client credentials becomes the **default** for every `Sfdc()` that acts as the service user — all jobs and the service-user routes. `set_credentials()` (a person's own login) and `authenticate_user` stay on the password grant and the `login.salesforce.com` URL. Empty client settings still fall back to the password grant. Token log line names the grant. Deleting the four `sfdc-*` login settings waits for phase 8 | built locally 2026-12-14 on `sfdc-client-credentials-default`, unmerged; verified on QAFull (service user via client credentials, a user via `set_credentials` via password) |
-| 5 | Server sign-in (`/sf-oauth/start`, `/sf-oauth/callback`) + Talk Track as the pilot (decided 2026-12-15: on hold, so it can be tested in PROD without affecting anyone). Sign-ins live in a **new table** `sp_sf_oauth_token`, so `sp_user_token` and everything reading it stay untouched; no dual-format rows. `sf_oauth.act_as_user(sfdc, sf_user_id)` makes a client act as the person; refreshes hold a row lock because of rotation | built locally 2026-12-15 on `salesforce-sign-in`, unmerged, migration `f984022807bc`. Real sign-in tested on QAFull 2026-12-16: stored encrypted, requests run as the person, renewal and rotation work (also four at once), a rejected token recovers. PR #949. PROD needs the permission set on every Talk Track previewer |
+| 2–4 | Collapsed into one change (decided 2026-12-14, after phase 1 worked in PROD): client credentials becomes the **default** for every `Sfdc()` that acts as the service user — all jobs and the service-user routes. `set_credentials()` (a person's own login) and `authenticate_user` stay on the password grant and the `login.salesforce.com` URL. Empty client settings still fall back to the password grant. Token log line names the grant. Deleting the four `sfdc-*` login settings waits for phase 8 | **in PROD** (#945); verified on QAFull (service user via client credentials, a user via `set_credentials` via password) |
+| 5 | Server sign-in (`/sf-oauth/start`, `/sf-oauth/callback`) + Talk Track as the pilot (decided 2026-12-15: on hold, so it can be tested in PROD without affecting anyone). Sign-ins live in a **new table** `sp_sf_oauth_token`, so `sp_user_token` and everything reading it stay untouched; no dual-format rows. `sf_oauth.act_as_user(sfdc, sf_user_id)` makes a client act as the person; refreshes hold a row lock because of rotation | **in PROD 2026-12-17** (#949, #952, #955, #958; client #447), migration `f984022807bc`. Real sign-in tested on QAFull 2026-12-16: stored encrypted, requests run as the person, renewal and rotation work (also four at once), a rejected token recovers. PR #949. PROD needs the permission set on every Talk Track previewer |
 | 6 | Survey embed: same popup, plus reading `sp_sf_oauth_token` for its Salesforce writes. First real use of refresh. | — |
 | 7 | Extension "Sign in with Salesforce" | — |
 | 8 | Cleanup before 2027-02-20: remove password endpoints, `authenticate_user`, `set_credentials`, the hardcoded consumer key/secret; purge old `sp_user_token` rows | — |
@@ -303,6 +302,25 @@ real QAFull login page; Salesforce's reply simulated):
   is: after the popup, the survey asks the server whether that person has a sign-in. A null from
   `window.open` is then not proof of a blocked popup.
 - The real Talk Track embed (`/talk-track/embed`) has no login; only its survey panel does.
+
+Review 2026-12-17 (code on master, PROD replica):
+
+- PROD: migration applied, client id/secret and sign-in key filled, one sign-in stored (Tom, 13:18 UTC). Not
+  seen there yet: a token renewal, a calls-channel Sequencer run.
+- Password grant left in code: `Sfdc.authenticate_user` (extension, survey and the unused `/talk-track/login`),
+  `set_credentials` (survey routes, extension `validate_token`), and the service user's fallback when the client
+  settings are empty.
+- **Tokens in logs:** `update-contact` stores the whole request body, AIQ token included, in
+  `sp_extension_log_data.raw_request` (2,239 of 5,511 bodies on 2026-12-17, 14:21–15:38 UTC; also in December
+  2025). That token is the person's password under a key that is in the source. `/extension` stats return
+  `raw_request` to anyone with View Extension Usage. Stop writing it now; the stored ones need a purge.
+- Survey: the page carries the token in its HTML and sends it in URLs. A token that can't be read is ignored and
+  the write goes out as the service user. Its expiry is never checked. Only `update-kdm` handles a refused login.
+- `/talk-track/embed` also hands the stored password token to the page, though it only needs to know who it is.
+- Login length: old tokens last ~55 h (the check adds the TTL twice), new ones ~28 h. Unchanged, the extension
+  would ask for a sign-in daily instead of every second day. Decide before phase 7; raise `OVERLAP` with it.
+- Email from the synced Salesforce user is safe: of 189 successful logins in 30 days, 175 match an active
+  user's email, 13 match only an inactive user, 1 is unexplained.
 
 Gaps before the extension (checked in code 2026-12-16):
 
