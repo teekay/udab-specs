@@ -248,7 +248,7 @@ Manage Settings would be a separate change.
 | 2–4 | Collapsed into one change (decided 2026-12-14, after phase 1 worked in PROD): client credentials becomes the **default** for every `Sfdc()` that acts as the service user — all jobs and the service-user routes. `set_credentials()` (a person's own login) and `authenticate_user` stay on the password grant and the `login.salesforce.com` URL. Empty client settings still fall back to the password grant. Token log line names the grant. Deleting the four `sfdc-*` login settings waits for phase 8 | **in PROD** (#945); verified on QAFull (service user via client credentials, a user via `set_credentials` via password) |
 | 5 | Server sign-in (`/sf-oauth/start`, `/sf-oauth/callback`) + Talk Track as the pilot (decided 2026-12-15: on hold, so it can be tested in PROD without affecting anyone). Sign-ins live in a **new table** `sp_sf_oauth_token`, so `sp_user_token` and everything reading it stay untouched; no dual-format rows. `sf_oauth.act_as_user(sfdc, sf_user_id)` makes a client act as the person; refreshes hold a row lock because of rotation | **in PROD 2026-12-17** (#949, #952, #955, #958; client #447), migration `f984022807bc`. Real sign-in tested on QAFull 2026-12-16: stored encrypted, requests run as the person, renewal and rotation work (also four at once), a rejected token recovers. PR #949. PROD needs the permission set on every Talk Track previewer |
 | 6 | Survey embed: same popup, plus reading `sp_sf_oauth_token` for its Salesforce writes. First real use of refresh. | merged 2026-12-17 (#962), no migration. Tested on QAFull with a stored password, a refused password followed by a real sign-in, and saves with the sign-in. Open: try it inside Salesforce in PROD |
-| 7 | Extension "Sign in with Salesforce" | built locally 2026-12-17, not yet tried with a real sign-in: `udab-server` branch `extension-salesforce-sign-in`, extension branch `salesforce-sign-in` (3.5.5). No migration |
+| 7 | Extension "Sign in with Salesforce" | PRs open 2026-12-17: udab-server #964, extension #34 (3.5.5). No migration. Tested on QAFull: old login across the update, a real sign-in, loading and saving a contact with it |
 | 8 | Cleanup before 2027-02-20: remove password endpoints, `authenticate_user`, `set_credentials`, the hardcoded consumer key/secret; purge old `sp_user_token` rows | — |
 
 Notes from phase 5 (2026-12-15):
@@ -354,8 +354,11 @@ Extension design (phase 7, 2026-12-17). Replaces the mechanism in 4.1:
   through `externally_connectable`, limited to `/sf-oauth/*`. No new Chrome permission. `background.js` stores it.
 - People are identified by `sf_user.Username`: it is what they typed before, so logs, version and settings stay
   under the same name. In PROD it equals the email for 233 of 234 people; the last one has settings under it.
-- `validate_token` takes both kinds. A new token also needs a stored sign-in, so "Reset Salesforce token", which now
-  deletes both kinds, ends it at once. Tokens made from a signed embed link are identity only and refused there.
+- `validate_token` takes both kinds. A new token carries the ID of the `sp_sf_oauth_token` row it was made for and
+  works only while that row exists, so "Reset Salesforce token", which now deletes both kinds, ends it for good.
+  Tokens made from a signed embed link carry none and are refused there.
+- The extension stores the end of a Salesforce sign-in as `signInUntil`. Password logins keep `authUntil`, which the
+  extension and the server both extend by `AUTH_TTL`.
 - Sign-ins last 30 days (`SIGN_IN_TTL`); a routinely replaced key therefore works on for 31 days.
 - A Salesforce user AIQ doesn't know yet is synced during the sign-in.
 
