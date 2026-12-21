@@ -44,7 +44,7 @@ Reading rule: open the area's `NOTES.md` first, then only active specs (draft/re
 
 | doc | kind | status | updated | summary |
 |---|---|---|---|---|
-| [hub-mrm-reporting.md](appointment-emails/hub-mrm-reporting.md) | spec | draft | 2026-12-21 | Hub MRM tab: reporting roll-up (Success Lead, Account Owner, AM) and views limited by who ran the meeting. Draft. |
+| [hub-mrm-reporting.md](appointment-emails/hub-mrm-reporting.md) | spec | in-progress | 2026-12-21 | Hub MRM tab: reporting roll-up and views limited to meetings the user ran. Built, uncommitted. |
 | [insights-export.md](appointment-emails/insights-export.md) | spec | in-progress | 2026-11-10 | Hub: CSV per transcribed call with the table's visible columns (call facts + AI insights), selected rows or a job. |
 | [salesmanship-multiple-scorers.md](appointment-emails/salesmanship-multiple-scorers.md) | spec | in-progress | 2026-10-26 | Several AIQ users score one call: one Salesmanship card per scorer, all cards in the flyout and the column, no average. |
 | [pitch-dq-flag.md](appointment-emails/pitch-dq-flag.md) | spec | in-progress | 2026-10-26 | Pitches: Potential DQ column from the insights extraction checked against the CID qualifiers; filter, sort, no backfill. |

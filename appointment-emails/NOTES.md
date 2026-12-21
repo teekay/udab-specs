@@ -54,6 +54,28 @@ Engage's side is documented in
   `gong-mrm-score --since ... --until ...`.
 - **Not yet run against a real model.** Tests fake Bedrock.
 
+## MRM reporting and views by role — built, not committed (2026-12-21, `mrm_reporting` in both repos)
+
+Spec: [hub-mrm-reporting.md](hub-mrm-reporting.md).
+
+- **`MRM` alone now means "only the meetings I ran".** Seeing everything
+  needs `All MRMs` as well. Any role given `MRM` before this ships must get
+  `All MRMs` too, or its users see an empty tab.
+- **"Ran" is `sp_gong_mrm_score.am_sf_user_id` against the viewer's
+  `sp_user.sfdc_id`.** A 15-character `sfdc_id` is resolved to the
+  18-character `sf_user.sf_id` first; a login with no usable id sees nothing
+  and is told why.
+- **A meeting counts once in any group**, and once in the total, however many
+  of its accounts fall in the group. Engage picks one account per meeting.
+- **Roll-up is `Director__c` → `OwnerId` from the account**, never
+  `sf_user.ManagerId`. No hardcoded VP list. "Captain Abstrakt" is a
+  placeholder owner and shows as "No Account Owner".
+- **The churn list includes calls that were not MRMs**, so it can be longer
+  than the churn total, which counts scored MRMs only.
+- **Salesforce id columns are case-insensitive** (`latin1_swedish_ci`), so a
+  15-character prefix match must be confirmed in Python.
+- **Not checked:** the Reporting view at phone width for sideways scroll.
+
 ## Parent Account and Success Lead filters — built, not merged (2026-11-16)
 
 Client ask via Anna ("add parent account and Success Lead as filters to

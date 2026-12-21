@@ -1,10 +1,10 @@
 ---
 kind: spec
-status: draft
+status: in-progress
 area: appointment-emails
 updated: 2026-12-21
 repos: [udab-server, udab-client]
-summary: "Hub MRM tab: reporting roll-up (Success Lead, Account Owner, AM) and views limited by who ran the meeting. Draft."
+summary: "Hub MRM tab: reporting roll-up and views limited to meetings the user ran. Built, uncommitted."
 ---
 
 # Account Management Hub — MRM reporting and views by role
@@ -21,7 +21,32 @@ builds on [hub-mrm-tab.md](hub-mrm-tab.md) and reverses two of its decisions:
 and CSV are out of scope".
 
 Decided by Tomas 2026-12-21: build every panel, and mirror Engage's visibility
-rule for now. The rest of the design is still a proposal.
+rule for now.
+
+Built 2026-12-21 on `mrm_reporting` in udab-server and udab-client (from
+`upstream/master`); working tree only, not committed.
+
+## As built
+
+- Permission `All MRMs` (`VIEW_ALL_ACCOUNT_MRMS`), in the role editor's
+  Account Management Hub group. Superadmins have it.
+- `GET /account-mrms/report`: totals, items, roll-up, people, churn list,
+  not-scored counts. `GET /account-mrms/report/meetings?am_id=` (`none` for
+  unmatched runners) and `GET /account-mrms/report/export` (CSV). All take the
+  account list's filters; `state` is ignored.
+- `GET /account-mrms/filters` also returns `viewer`: `whole_floor`,
+  `has_salesforce_user`, and the default Success Lead / Account Owner ids.
+  The client applies the defaults; the server narrows nothing by itself.
+- Scoping lives in `Viewer` (`app/services/account_mrms.py`) and is applied
+  to every route. Counting lives in `app/services/account_mrm_report.py`; the
+  client only words and colours it.
+- Client: "Accounts | Reporting" switch inside the MRM tab
+  (`AccountMrmReport.vue`). Each view reloads when next shown after a filter
+  change. A roll-up row sets the Success Lead or Owner filter.
+- The default opening place is taken from the Hub's accounts, not from the
+  rows in range (Engage checks the rows).
+- A whole-floor viewer who is neither a lead nor an owner opens on everything.
+
 
 ## What Engage does (handoff §1, §4, §6)
 
@@ -198,6 +223,6 @@ Daniela Camargo and Kelsey Chitwood.
 
 1. **Anna:** which roles get the whole-floor permission. Needed at deploy,
    not before.
-2. Name of the whole-floor permission.
+2. The whole-floor permission is named `All MRMs`; rename before it is assigned if Anna prefers another.
 3. The count-once rule in Roll-up is ours, not Engage's (Engage picks one
    account per meeting). Not covered by the 2026-12-21 decisions.
