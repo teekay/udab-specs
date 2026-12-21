@@ -1,0 +1,202 @@
+---
+kind: spec
+status: draft
+area: appointment-emails
+updated: 2026-12-21
+repos: [udab-server, udab-client]
+summary: "Hub MRM tab: reporting roll-up (Success Lead, Account Owner, AM) and views limited by the user's place. Draft."
+---
+
+# Account Management Hub — MRM reporting and views by role
+
+Client ask (Anna, 2026-12-21): "Next action: Reporting/Specific views by role.
+This is a starting point, it's likely the roles in here will be different than
+the roles we have in abstrakt intelligence. When you get to that, let me know,
+and I can outline which ones need the view."
+
+"In here" is Engage's scorecard, described in
+[engage-mrm-scorecard-handoff.md](engage-mrm-scorecard-handoff.md). This spec
+builds on [hub-mrm-tab.md](hub-mrm-tab.md) and reverses two of its decisions:
+"one permission shows everything" and "VP roll-up, person tables, floor tiles
+and CSV are out of scope".
+
+Nothing here is approved. Items marked **Anna** need her answer.
+
+## What Engage does (handoff §1, §4, §6)
+
+- Leaders (`manager`, `trainer`, `admin`, `success`; a VP reads as admin) see
+  every meeting. Everyone else sees only the meetings they ran.
+- A leader's first visit opens on their own VP group or their own team.
+- The page rolls scores up VP → success manager → account manager, placed
+  from the account: Success Lead → VP, Account Owner → manager, whoever ran
+  the call → AM.
+- Panels: six tiles, item-by-item hit rates, the VP roll-up, the AM table,
+  clients voicing churn signals, CSV.
+
+## Proposal
+
+### Who sees what
+
+A user's place is worked out from Salesforce, not from a list of role names:
+
+| The user is | Sees |
+|---|---|
+| Holder of a new whole-floor permission | Everything |
+| Success Lead (`sf_account.Director__c`) of an account | That account's meetings |
+| Account Owner (`sf_account.OwnerId`) of an account | That account's meetings |
+| The person who ran a meeting (`sp_gong_mrm_score.am_sf_user_id`) | That meeting |
+
+The three Salesforce rows add up: a Director who owns 80 accounts and covers a
+colleague's MRM sees both. The `MRM` permission still gates the tab itself.
+
+- Anna's role mapping becomes "which roles get the whole-floor permission",
+  set in the role editor at deploy. It does not block development.
+- The user is matched on `sp_user.sfdc_id`, compared on the first 15
+  characters, case-sensitive (22 users hold a 15-character id).
+- A user with no Salesforce id and no whole-floor permission sees an empty
+  tab with a line saying why.
+- Meetings whose runner was not matched (`am_sf_user_id` NULL) are visible
+  through their account, or to whole-floor users.
+- Scoping is applied on the server to all four `/account-mrms` routes,
+  including `GET /meetings/{id}` (404 outside the user's place).
+- Default view: a whole-floor user opens on everything; anyone else opens on
+  their own place, which is all they can see.
+
+Open, **Anna**: Engage shows a non-leader only meetings they ran. The table
+above also shows a manager their owned accounts when someone else ran the
+call. Confirm that is wanted.
+
+### Roll-up
+
+Three levels, grouped by ids already on the account and the meeting:
+
+1. Success Lead: `Director__c`, whoever that is. No hardcoded VP list.
+2. Account Owner: `OwnerId`.
+3. Account manager: `am_sf_user_id`.
+
+- Missing values get their own group ("No Success Lead", "No Account Owner",
+  "Runner not matched"); nothing is guessed. "Captain Abstrakt" is a
+  placeholder owner and is shown as "No Account Owner".
+- **A meeting counts once in any group.** A meeting linked to accounts under
+  two owners counts once for each owner and once in the total above them.
+  Engage instead picks one account per meeting; ours follows the tab's
+  existing rule that a meeting belongs to every linked account.
+- A group's average is the mean of its meetings' scores, never an average of
+  people's averages. The 1-5 PSS answers are averaged; the 1-3 answers are
+  counted. The two are never merged.
+- The existing filters (date range, account, Account Owner, Success Lead,
+  search) apply to the reporting view as they do to the account list.
+
+### Panels
+
+Candidate list, in the order I would build them. **Anna** decides how far
+down it goes.
+
+1. Totals: MRMs scored, average score and share of the standard met, asked
+   the PSS, partnership score, MRMs with a churn signal, renewal / save talks.
+2. The standard item by item: hit rate for each of the ten.
+3. Roll-up table: Success Lead → Account Owner, with MRMs, average, asked
+   PSS, PSS, churn, number of AMs.
+4. Account manager table: the same columns plus the ten items per person,
+   opening to that person's meetings.
+5. Clients voicing churn signals. The tab already sorts accounts by churn;
+   this may not be needed.
+6. CSV of the meetings in view.
+
+Placement: a second view inside the MRM tab ("Accounts" | "Reporting"), same
+filter bar.
+
+### Server
+
+- No migration. Everything is computed from `sp_gong_mrm_score`,
+  `sp_gong_mrm_score_account`, `sf_account` and `sf_user`. Item hit rates are
+  sums over the `card` JSON; at about 75 scored MRMs a week this stays small.
+- One new permission constant, added to the Account Management Hub group in
+  the role editor.
+- New route(s) under `/account-mrms` for the reporting view; exact shape at
+  build time.
+
+### Not in this spec
+
+- Backfill before 2026-11-01. Engage's page reaches back to July; ours starts
+  at `SCOPE_START`. `gong-mrm-score --since/--until` can fill it later, at
+  roughly $0.05 a meeting (estimate: about $30 a month of history).
+- Engage's "Score now" button and per-user "View as".
+- Using `sf_user.ManagerId`. It is populated (see below) but Engage dropped
+  the manager chain in favour of the account on 2026-11-07, and so do we.
+
+## Numbers (PROD read replica, 2026-12-21)
+
+Accounts: Pipeline Client, Status Active. Meetings: `sp_gong_mrm_score`.
+
+**Accounts (967)**
+
+| Field | Filled | Distinct people |
+|---|---|---|
+| `OwnerId` | 965 | 18 |
+| `Director__c` | 954 | 6 |
+| `Sales_Manager_Director__c` | 954 | not counted |
+
+Every owner and lead id resolves in `sf_user`. All are 18 characters.
+
+Success Leads: Eric Watkins 411 (General Manager), Kyle Bryan 303 (EVP of
+Partner Success, Outbound), Andrew Wittmaier 237 (Enterprise EVP of Partner
+Success), none 13, and one account each for Jessica Frye, Michaela DeLane and
+Sean Boudreau.
+
+Account Owners: Rachael John 237 (Enterprise Director of Partner Success);
+Madison Glad 101, Brennan Fitzpatrick 84, Jackson Wood 71, Blake Bennett 63,
+Justin Grab 57, Jordan Berra 56, Cole Wegmann 54, Kaitlyn Robertson 53, Samuel
+Nunnally 52, James Leisinger 35 (Directors of Partner Success, Outbound);
+Lauren Hutchcraft 49, Alyssa Morris 39 (Partner Success Managers, Outbound);
+Captain Abstrakt 10; none 2; one each for Sean Boudreau, Paul Heidbrier,
+Daniela Camargo and Kelsey Chitwood.
+
+**Meetings (1,096 rows, calls 2026-11-02 to 2026-12-21)**
+
+| Status | Rows | `am_sf_user_id` set |
+|---|---|---|
+| Completed, scored as an MRM | 537 | 519 |
+| Completed, not an MRM | 485 | 467 |
+| Not applicable | 74 | 0 |
+
+- Scored MRMs by `am_via`: exact 533 (515 with an id), host 4 (4).
+- Accounts per scored MRM: one 452, two 68, three 10, four 1, five 6. So 85
+  of 537 (16%) link to more than one account; 652 meeting-account pairs.
+- On those 652 pairs: the runner is the Account Owner on 499, never the
+  Success Lead; the runner's Salesforce manager is the Account Owner on 81
+  and the Success Lead on 506; the runner is unknown on 20.
+- 48 people ran a scored MRM. By Salesforce title: Director of Partner
+  Success (Outbound) 10 people / 345 MRMs; Partner Account Manager (Outbound)
+  28 / 99; Partner Success Manager (Outbound) 2 / 58; no title 2 / 21 (this
+  row includes the 18 unmatched meetings); Partner Account Manager 2 / 4;
+  Digital Success Manager 1 / 3; Recruitment Sales Executive 1 / 3;
+  Enterprise Director of Partner Success 1 / 2; Enterprise Lead Development
+  Manager 1 / 2.
+
+**Logins**
+
+- `sp_user`: 118 users; 113 have an `sfdc_id` (90 of 18 characters, 22 of 15,
+  one of 4). All 112 valid ids match `sf_user` on the first 15 characters.
+- With a login: 6 of 6 Success Leads, 15 of 18 Account Owners, 13 of 48
+  people who ran a scored MRM (12 in role Outbound Manager, 1 SDR).
+- `sf_user`: 425 active standard users, 397 with a `ManagerId`.
+- Roles by user count: Outbound Manager 26, Operations Analyst 12, SDR 10,
+  System Admin 9, Admin 7, Implementations 6, Trainer 5, Bionic Operations 5,
+  Inbound 5, Vice President - Outbound 5, Operations Manager 4, Outbound
+  Operations 3, Content 2, Executive 2, and eight roles with one or none.
+  No role lists the `MRM` permission.
+
+## Before deploy
+
+- Create logins, with a correct `sfdc_id`, for the people who run MRMs and
+  have none (35 of 48 today).
+- Assign `MRM` and the whole-floor permission per Anna's mapping.
+
+## Open
+
+1. **Anna:** which panels (see Panels).
+2. **Anna:** owners seeing meetings on their accounts that someone else ran.
+3. **Anna:** which roles get the whole-floor permission. Needed at deploy,
+   not before.
+4. Name of the whole-floor permission.
