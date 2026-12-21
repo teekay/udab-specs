@@ -124,7 +124,9 @@ Item, churn and PSS labels are sent with each meeting from
 
 ## Before deploy
 
-Not confirmed done as of 2026-12-21.
+PROD read replica, 2026-12-21: the scorer is running (1,096 rows, calls from
+2026-11-02 to 2026-12-21; 537 scored MRMs). No `sp_role` lists the `MRM`
+permission yet. The comparison with Engage is not confirmed.
 
 - `SCOPE_START` in `app/constants/mrm.py` is 2026-11-01 (Tomas, 2026-11-25): the first runs catch up from that day,
   50 meetings per run, newest first.
