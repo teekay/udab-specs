@@ -44,7 +44,6 @@ Reading rule: open the area's `NOTES.md` first, then only active specs (draft/re
 
 | doc | kind | status | updated | summary |
 |---|---|---|---|---|
-| [hub-mrm-tab.md](appointment-emails/hub-mrm-tab.md) | spec | in-progress | 2026-12-07 | Hub MRM tab: Gong MRMs scored with Engage's 10-point prompt, rolled up per Pipeline account. Built, unmerged. |
 | [insights-export.md](appointment-emails/insights-export.md) | spec | in-progress | 2026-11-10 | Hub: CSV per transcribed call with the table's visible columns (call facts + AI insights), selected rows or a job. |
 | [salesmanship-multiple-scorers.md](appointment-emails/salesmanship-multiple-scorers.md) | spec | in-progress | 2026-10-26 | Several AIQ users score one call: one Salesmanship card per scorer, all cards in the flyout and the column, no average. |
 | [pitch-dq-flag.md](appointment-emails/pitch-dq-flag.md) | spec | in-progress | 2026-10-26 | Pitches: Potential DQ column from the insights extraction checked against the CID qualifiers; filter, sort, no backfill. |
@@ -58,6 +57,8 @@ Reading rule: open the area's `NOTES.md` first, then only active specs (draft/re
 
 | doc | kind | status | updated | summary |
 |---|---|---|---|---|
+| [hub-mrm-tab.md](appointment-emails/hub-mrm-tab.md) | spec | done | 2026-12-21 | Hub MRM tab: Gong MRMs scored with Engage's 10-point prompt, rolled up per Pipeline account. Merged; deploy steps open. |
+| [engage-mrm-scorecard-handoff.md](appointment-emails/engage-mrm-scorecard-handoff.md) | handoff | done | 2026-12-21 | Engage's own developer guide to its MRM scorecard (2026-12-15): the system the Hub MRM tab was ported from. |
 | [call-queue-download-all.md](appointment-emails/call-queue-download-all.md) | spec | done | 2026-11-22 | Download all: Batch job zips every transcribed call matching the queue filters to S3; pre-signed URL, no table. |
 | [hub-sorting.md](appointment-emails/hub-sorting.md) | spec | done | 2026-10-07 | Every Hub column but Callback sorts; built on hub-sorting (both repos), scorecard index migration, PROD timings and A/B. |
 | [hub-performance.md](appointment-emails/hub-performance.md) | spec | done | 2026-10-06 | Hub load time: every page-load query timed on PROD, rewrites timed on the replica, covering index A/B done locally. |

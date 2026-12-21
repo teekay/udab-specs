@@ -21,10 +21,12 @@ Hub, which has had the link since 2026-10-22.
 - The name links in the row (the click does not open the flyout) and in
   the flyout title. Same `contact-link` look as the Hub.
 
-## MRM tab — built, not merged (2026-11-25, `mrm_tab` in both repos)
+## MRM tab — merged 2026-12-07 (server #921, client #435; filters #927, #439)
 
 Spec: [hub-mrm-tab.md](hub-mrm-tab.md). Third Hub tab: Gong Monthly Results
 Meetings scored with Engage's 10-point prompt, rolled up per account.
+Engage's side is documented in
+[engage-mrm-scorecard-handoff.md](engage-mrm-scorecard-handoff.md).
 
 - **The tab is not a call view.** `AppointmentCallsPage` keeps `view` on the
   call view and tracks the tab with `mrmOpen`; the call blocks are hidden with

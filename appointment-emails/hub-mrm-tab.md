@@ -1,17 +1,24 @@
 ---
 kind: spec
-status: in-progress
+status: done
 area: appointment-emails
-updated: 2026-12-07
+updated: 2026-12-21
 repos: [udab-server, udab-client]
-summary: "Hub MRM tab: Gong MRMs scored with Engage's 10-point prompt, rolled up per Pipeline account. Built, unmerged."
+summary: "Hub MRM tab: Gong MRMs scored with Engage's 10-point prompt, rolled up per Pipeline account. Merged; deploy steps open."
 ---
 
 # Account Management Hub — MRM tab
 
 Client brief: "MRM Tab" (Anna, 2026-11-23) plus `mrm-scoring-source.zip`, the
 Engage code that scores MRMs today. Engage is the reference, not a template.
-Built 2026-11-25 on `mrm_tab` in udab-server and udab-client; not merged.
+Built 2026-11-25 on `mrm_tab`; merged to master 2026-12-07 (udab-server #921,
+udab-client #435). Filters followed 2026-12-09 (#927, #439).
+
+Engage's own guide to its scorecard, dated 2026-12-15:
+[engage-mrm-scorecard-handoff.md](engage-mrm-scorecard-handoff.md). It defines
+how each Engage number is computed, which is what the pre-deploy comparison
+below needs. Our prompt copy is from the 2026-11-23 zip; if Engage has bumped
+`MRM.V` since, scores are no longer comparable.
 
 ## What it does
 
@@ -92,8 +99,11 @@ row parks after 5 attempts.
 
 `/account-mrms`, reader connection:
 
-- `GET /accounts` — `search`, `state` (all | with | without), `sort`
-  (account | last_mrm | score | churn), `dir`, paging.
+- `GET /accounts` — `search`, `state` (all | with | without, judged within the
+  date range), `account_ids`, `account_owner_ids`, `success_lead_ids`,
+  `date_from`, `date_to`, `sort` (account | last_mrm | score | churn), `dir`,
+  paging.
+- `GET /filters` — options for the account, owner and Success Lead pickers.
 - `GET /accounts/{account_sf_id}/meetings` — every scored MRM, newest first.
 - `GET /meetings/{id}` — one scored MRM in full.
 
@@ -113,6 +123,8 @@ Item, churn and PSS labels are sent with each meeting from
 - Candidate selection for a month runs in about 0.4 s.
 
 ## Before deploy
+
+Not confirmed done as of 2026-12-21.
 
 - `SCOPE_START` in `app/constants/mrm.py` is 2026-11-01 (Tomas, 2026-11-25): the first runs catch up from that day,
   50 meetings per run, newest first.
