@@ -4,7 +4,7 @@ status: draft
 area: appointment-emails
 updated: 2026-12-21
 repos: [udab-server, udab-client]
-summary: "Hub MRM tab: reporting roll-up (Success Lead, Account Owner, AM) and views limited by the user's place. Draft."
+summary: "Hub MRM tab: reporting roll-up (Success Lead, Account Owner, AM) and views limited by who ran the meeting. Draft."
 ---
 
 # Account Management Hub — MRM reporting and views by role
@@ -20,7 +20,8 @@ builds on [hub-mrm-tab.md](hub-mrm-tab.md) and reverses two of its decisions:
 "one permission shows everything" and "VP roll-up, person tables, floor tiles
 and CSV are out of scope".
 
-Nothing here is approved. Items marked **Anna** need her answer.
+Decided by Tomas 2026-12-21: build every panel, and mirror Engage's visibility
+rule for now. The rest of the design is still a proposal.
 
 ## What Engage does (handoff §1, §4, §6)
 
@@ -37,34 +38,34 @@ Nothing here is approved. Items marked **Anna** need her answer.
 
 ### Who sees what
 
-A user's place is worked out from Salesforce, not from a list of role names:
+Engage's rule, mirrored (Tomas 2026-12-21):
 
-| The user is | Sees |
+| The user | Sees |
 |---|---|
-| Holder of a new whole-floor permission | Everything |
-| Success Lead (`sf_account.Director__c`) of an account | That account's meetings |
-| Account Owner (`sf_account.OwnerId`) of an account | That account's meetings |
-| The person who ran a meeting (`sp_gong_mrm_score.am_sf_user_id`) | That meeting |
+| Holds a new whole-floor permission | Everything |
+| Anyone else with `MRM` | Only meetings they ran (`sp_gong_mrm_score.am_sf_user_id`) |
 
-The three Salesforce rows add up: a Director who owns 80 accounts and covers a
-colleague's MRM sees both. The `MRM` permission still gates the tab itself.
+Being an account's Success Lead or Account Owner grants nothing by itself;
+in Engage managers and VPs are leaders, so here they get the whole-floor
+permission.
 
-- Anna's role mapping becomes "which roles get the whole-floor permission",
-  set in the role editor at deploy. It does not block development.
+- Anna's role mapping is "which roles get the whole-floor permission", set in
+  the role editor at deploy. It does not block development.
 - The user is matched on `sp_user.sfdc_id`, compared on the first 15
   characters, case-sensitive (22 users hold a 15-character id).
 - A user with no Salesforce id and no whole-floor permission sees an empty
   tab with a line saying why.
-- Meetings whose runner was not matched (`am_sf_user_id` NULL) are visible
-  through their account, or to whole-floor users.
-- Scoping is applied on the server to all four `/account-mrms` routes,
-  including `GET /meetings/{id}` (404 outside the user's place).
-- Default view: a whole-floor user opens on everything; anyone else opens on
-  their own place, which is all they can see.
-
-Open, **Anna**: Engage shows a non-leader only meetings they ran. The table
-above also shows a manager their owned accounts when someone else ran the
-call. Confirm that is wanted.
+- Meetings whose runner was not matched (`am_sf_user_id` NULL) are visible to
+  whole-floor users only.
+- Scoping is applied on the server to every `/account-mrms` route, including
+  `GET /meetings/{id}` (404 for a meeting the user did not run).
+- Without the whole-floor permission: no Success Lead or Account Owner
+  pickers and no roll-up table, as in Engage. The account list shows only
+  accounts with a meeting the user ran.
+- Default view for a whole-floor user, as in Engage: a Success Lead opens on
+  their own group, an Account Owner on their own team, and only if the rows
+  in range include that place. Anyone else opens on everything. This presets
+  the existing Success Lead / Account Owner filter; the user can clear it.
 
 ### Roll-up
 
@@ -89,19 +90,19 @@ Three levels, grouped by ids already on the account and the meeting:
 
 ### Panels
 
-Candidate list, in the order I would build them. **Anna** decides how far
-down it goes.
+All six (Tomas 2026-12-21: everything we can build). Build order:
 
 1. Totals: MRMs scored, average score and share of the standard met, asked
    the PSS, partnership score, MRMs with a churn signal, renewal / save talks.
 2. The standard item by item: hit rate for each of the ten.
 3. Roll-up table: Success Lead → Account Owner, with MRMs, average, asked
-   PSS, PSS, churn, number of AMs.
+   PSS, PSS, churn, number of AMs. Whole-floor users only.
 4. Account manager table: the same columns plus the ten items per person,
    opening to that person's meetings.
-5. Clients voicing churn signals. The tab already sorts accounts by churn;
-   this may not be needed.
-6. CSV of the meetings in view.
+5. Clients voicing churn signals: every call read in view with at least one
+   signal, MRM or not, as in Engage. Its count can therefore exceed the
+   churn total in panel 1, which counts scored MRMs only.
+6. CSV of the scored MRMs in view.
 
 Placement: a second view inside the MRM tab ("Accounts" | "Reporting"), same
 filter bar.
@@ -195,8 +196,8 @@ Daniela Camargo and Kelsey Chitwood.
 
 ## Open
 
-1. **Anna:** which panels (see Panels).
-2. **Anna:** owners seeing meetings on their accounts that someone else ran.
-3. **Anna:** which roles get the whole-floor permission. Needed at deploy,
+1. **Anna:** which roles get the whole-floor permission. Needed at deploy,
    not before.
-4. Name of the whole-floor permission.
+2. Name of the whole-floor permission.
+3. The count-once rule in Roll-up is ours, not Engage's (Engage picks one
+   account per meeting). Not covered by the 2026-12-21 decisions.
