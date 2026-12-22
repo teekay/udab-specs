@@ -1,10 +1,10 @@
 ---
 kind: spec
-status: in-progress
+status: done
 area: appointment-emails
-updated: 2026-12-21
+updated: 2026-12-22
 repos: [udab-server, udab-client]
-summary: "Hub MRM tab: reporting roll-up and views limited to meetings the user ran. Built, uncommitted."
+summary: "Hub MRM tab: reporting roll-up and views limited to meetings the user ran. Merged (server #973, client #455)."
 ---
 
 # Account Management Hub — MRM reporting and views by role
@@ -23,8 +23,8 @@ and CSV are out of scope".
 Decided by Tomas 2026-12-21: build every panel, and mirror Engage's visibility
 rule for now.
 
-Built 2026-12-21 on `mrm_reporting` in udab-server and udab-client (from
-`upstream/master`); working tree only, not committed.
+Built 2026-12-21 on `mrm_reporting`; merged to master 2026-12-22 (udab-server
+#973, udab-client #455).
 
 ## As built
 

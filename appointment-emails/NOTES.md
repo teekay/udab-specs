@@ -52,9 +52,28 @@ Engage's side is documented in
   cancelling; never averaged or banded with the 1-5 scale.
 - **Forward only.** `SCOPE_START` in `app/constants/mrm.py`; backfill with
   `gong-mrm-score --since ... --until ...`.
-- **Not yet run against a real model.** Tests fake Bedrock.
+- **Tests fake Bedrock.** PROD has run `p1` on Sonnet since 2026-11-02.
 
-## MRM reporting and views by role — built, not committed (2026-12-21, `mrm_reporting` in both repos)
+## MRM grader fix (prompt p2) — built, not committed (2026-12-22, `mrm_grader_fix` in both repos)
+
+Spec: [mrm-grader-fix.md](mrm-grader-fix.md).
+
+- **The prompt is the client's, word for word.** `p1` was Engage's strict
+  text (PROD average 6.00); `p2` is the client's fairer one. Any change bumps
+  `PROMPT_VERSION`, and old rows stay on the old version until
+  `gong-mrm-score --regrade --since ...` is run by hand.
+- **Nothing in the tab or the Reporting view separates prompt versions.**
+  Regrade before anyone compares averages.
+- **`evidence` lives in `sp_gong_mrm_score.reply`**, not in a column.
+  `item_evidence()` reads it; `p1` rows have none.
+- **The card is the score.** Code does not check a true item against its quote.
+- **Transcript lines start with `[mm:ss]`** from the turn's start time.
+- **`--regrade` re-reads set-aside calls too** (completed, not an MRM), so a
+  regrade costs every completed row, not only the scored ones.
+- **A `--call-id` run cannot score a meeting whose accounts are no longer
+  Active.** It is settled as `no_active_pipeline_account`.
+
+## MRM reporting and views by role — merged 2026-12-22 (server #973, client #455)
 
 Spec: [hub-mrm-reporting.md](hub-mrm-reporting.md).
 
