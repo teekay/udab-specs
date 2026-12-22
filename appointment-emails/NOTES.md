@@ -54,7 +54,7 @@ Engage's side is documented in
   `gong-mrm-score --since ... --until ...`.
 - **Tests fake Bedrock.** PROD has run `p1` on Sonnet since 2026-11-02.
 
-## MRM grader fix (prompt p2) — built, not committed (2026-12-22, `mrm_grader_fix` in both repos)
+## MRM grader fix (prompt p2) — PRs open 2026-12-22 (server #975, client #457)
 
 Spec: [mrm-grader-fix.md](mrm-grader-fix.md).
 

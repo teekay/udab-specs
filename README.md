@@ -44,7 +44,7 @@ Reading rule: open the area's `NOTES.md` first, then only active specs (draft/re
 
 | doc | kind | status | updated | summary |
 |---|---|---|---|---|
-| [mrm-grader-fix.md](appointment-emails/mrm-grader-fix.md) | spec | in-progress | 2026-12-22 | MRM tab: the client's fairer grading prompt (p2), a quote per item. Built, uncommitted; test, then regrade. |
+| [mrm-grader-fix.md](appointment-emails/mrm-grader-fix.md) | spec | in-progress | 2026-12-22 | MRM tab: the client's fairer grading prompt (p2), a quote per item. PRs open (server #975, client #457); then regrade. |
 | [insights-export.md](appointment-emails/insights-export.md) | spec | in-progress | 2026-11-10 | Hub: CSV per transcribed call with the table's visible columns (call facts + AI insights), selected rows or a job. |
 | [salesmanship-multiple-scorers.md](appointment-emails/salesmanship-multiple-scorers.md) | spec | in-progress | 2026-10-26 | Several AIQ users score one call: one Salesmanship card per scorer, all cards in the flyout and the column, no average. |
 | [pitch-dq-flag.md](appointment-emails/pitch-dq-flag.md) | spec | in-progress | 2026-10-26 | Pitches: Potential DQ column from the insights extraction checked against the CID qualifiers; filter, sort, no backfill. |

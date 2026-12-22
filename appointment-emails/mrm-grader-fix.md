@@ -4,7 +4,7 @@ status: in-progress
 area: appointment-emails
 updated: 2026-12-22
 repos: [udab-server, udab-client]
-summary: "MRM tab: the client's fairer grading prompt (p2), a quote per item. Built, uncommitted; test, then regrade."
+summary: "MRM tab: the client's fairer grading prompt (p2), a quote per item. PRs open (server #975, client #457); then regrade."
 ---
 
 # MRM tab — grader fix (prompt p2)
@@ -66,7 +66,7 @@ timestamp per item, or "none".
 | The flyout shows the quote when a check or X is clicked. | Client doc, step 4 ("if you can") |
 | Regrade everything since 2026-11-01. Nothing earlier exists here, so "since July" does not apply. | Client doc, step 7 |
 
-## As built (branch `mrm_grader_fix`, both repos; working tree only)
+## As built (branch `mrm_grader_fix`; PRs udab-server #975, udab-client #457)
 
 udab-server:
 
