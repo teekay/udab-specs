@@ -221,8 +221,19 @@ Daniela Camargo and Kelsey Chitwood.
 
 ## Open
 
-1. **Anna:** which roles get the whole-floor permission. Needed at deploy,
-   not before.
+1. **Anna:** confirm the role mapping below. Needed at deploy, not before.
+
+   Engage's own rule (`api/_mrm.js` and `test/mrm-run.test.js` in
+   `mrm-scoring-source.zip`): roles `manager`, `trainer`, `admin` and
+   `success` read the whole floor. A VP is `admin` and opens on their group;
+   a success manager (the test uses Jordan Berra, a Director of Partner
+   Success) is `success` and opens on their team; a `pam` (Partner Account
+   Manager) reads only the meetings they ran. There is no "my group only"
+   level, so VPs and directors can see each other's numbers.
+
+   Proposed mapping: `All MRMs` for VPs, Directors of Partner Success,
+   Partner Success Managers, trainers and admins; `MRM` alone for Partner
+   Account Managers.
 2. The whole-floor permission is named `All MRMs`; rename before it is assigned if Anna prefers another.
 3. The count-once rule in Roll-up is ours, not Engage's (Engage picks one
    account per meeting). Not covered by the 2026-12-21 decisions.
