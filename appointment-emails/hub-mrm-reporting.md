@@ -213,6 +213,44 @@ Daniela Camargo and Kelsey Chitwood.
   Operations 3, Content 2, Executive 2, and eight roles with one or none.
   No role lists the `MRM` permission.
 
+## Account roles as the view (Anna, 2026-12-23) — not built
+
+Anna: "we can do it by their role in Salesforce relative to the account. For
+example: VP View would include any accounts that they are the VP for on the
+account page. Then do the same for: Account Owner, Success Lead."
+
+This replaces "mirror Engage" for users without `All MRMs`: they would see
+every MRM on accounts where they hold one of those three roles, plus the
+meetings they ran. Not decided or built yet.
+
+PROD read replica, 2026-12-23, 967 Active Pipeline Client accounts:
+
+| Role on the account page | Field | Filled | Who |
+|---|---|---|---|
+| Account Owner | `OwnerId` | 965 | 18 people; 13 Directors / Partner Success Managers hold about 950 |
+| Success Lead | `Director__c` | 954 | Eric Watkins 411, Kyle Bryan 303, Andrew Wittmaier 237, three singles |
+| VP | `Vice_President__c` | 953 | William Osburn (COO) 411, Elliot Nester (General Manager) 303, Andrew Wittmaier 237, two Salesforce admins |
+
+- **`Vice_President__c` is not a column in `sf_account`.** It exists only in
+  `sf__raw` (the raw record is a JSON string inside the JSON column). It
+  equals `Sales_Manager_Director__c` ("Delivery Lead"), which is mirrored, on
+  951 of the 953 accounts that have it; the other two hold Salesforce admins.
+- **The VP on the account is not the Success Lead.** Only Andrew Wittmaier is
+  both (237 accounts). `General_Manager__c` also exists in the raw record:
+  Eric Watkins 643, Elliot Nester 303.
+- **"Any role" must not mean every user field.** `Current_PSR__c` holds a
+  Sales Development Representative on 626 accounts (121 people) and a Partner
+  Account Manager on 218. Other fields hold Partner Sales Managers
+  (`Inside_Sales_Manager__c`, 963 filled), Pipeline Performance Managers
+  (878), Partner Operations Analysts (964) and Implementation Managers (943).
+- **Partner Account Managers are on the account only as `Current_PSR__c`.**
+  On 682 scored-MRM x account pairs the runner is the Account Owner on 523,
+  the Current PSR on 109 (104 meetings, all run by Partner Account Managers
+  or Lead Development Managers), never the Success Lead or VP, and unknown on
+  21. So "the meetings you ran" must stay, or PAMs see nothing.
+- 15 scored MRMs have a matched runner who is on none of the meeting's
+  accounts as Owner, Success Lead or Current PSR.
+
 ## Before deploy
 
 - Create logins, with a correct `sfdc_id`, for the people who run MRMs and
