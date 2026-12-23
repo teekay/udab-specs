@@ -277,6 +277,34 @@ default to this month for dates."
   Manager). Scored MRMs by runner's title: Directors 364, Partner Account
   Managers 106, Partner Success Managers 60, others 14.
 
+## Direction (Tomas, 2026-12-23): no silos, preset by account role — not built
+
+Anna, same day: "in engage their views are a lot more strict. This would be
+something different within AIQ." Her Loom ("Viewing Adherence Reporting by
+Role Hierarchy") walks the adherence page as the model.
+
+Planned change to the `mrm_reporting` build, before it is committed:
+
+- Remove `All MRMs` and all server-side scoping. `MRM` shows every MRM.
+- Preset the filters from the viewer's role on the account, under a banner
+  with "View all", as the adherence page does.
+
+Open before development:
+
+1. PR shape: one PR (reporting view plus preset), or the reporting view
+   first and the preset second. `All MRMs` exists only on the uncommitted
+   branch, so there is nothing to remove from master.
+2. VP source: `Sales_Manager_Director__c` (mirrored, no migration) or a new
+   `Vice_President__c` column. Either way the filter bar needs a VP filter,
+   which it does not have today.
+3. Order when a user holds more than one role. On PROD only Andrew Wittmaier
+   does (VP and Success Lead on the same 237 accounts).
+4. Whether someone who only ran MRMs (a Partner Account Manager) gets a
+   "your MRMs" preset. Anna's text says no: view all.
+5. Whether "View all" is remembered between visits. Adherence does not.
+6. Rebase onto master: #975 (prompt `p2`) changed `account_mrms.py`, its
+   schema and its tests.
+
 ## Before deploy
 
 - Create logins, with a correct `sfdc_id`, for the people who run MRMs and
