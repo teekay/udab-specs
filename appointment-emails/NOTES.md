@@ -73,6 +73,20 @@ Spec: [mrm-grader-fix.md](mrm-grader-fix.md).
 - **A `--call-id` run cannot score a meeting whose accounts are no longer
   Active.** It is settled as `no_active_pipeline_account`.
 
+## MRM role presets — built, not pushed (2026-12-23, `mrm_role_presets` in both repos)
+
+Spec: [hub-mrm-reporting.md](hub-mrm-reporting.md), "Role presets, as built".
+Supersedes the restriction described in the next section.
+
+- **`MRM` shows every MRM. There is no `All MRMs`.** The client asked for a
+  default view, not silos (Anna 2026-12-23, modelled on the adherence page).
+- **The tab opens filtered to the viewer's role on the account**: Account
+  Owner, else Success Lead, else VP. A banner says so and "View all" clears
+  it. The server only names the role; the client applies it.
+- **"VP" is `Sales_Manager_Director__c`**, not `Director__c` (that is the
+  Success Lead) and not the unmirrored `Vice_President__c`, which it matches
+  on all but two PROD accounts.
+
 ## MRM reporting and views by role — merged 2026-12-22 (server #973, client #455)
 
 Spec: [hub-mrm-reporting.md](hub-mrm-reporting.md).

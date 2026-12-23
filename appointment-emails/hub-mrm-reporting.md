@@ -1,10 +1,10 @@
 ---
 kind: spec
-status: done
+status: in-progress
 area: appointment-emails
-updated: 2026-12-22
+updated: 2026-12-23
 repos: [udab-server, udab-client]
-summary: "Hub MRM tab: reporting roll-up and views limited to meetings the user ran. Merged (server #973, client #455)."
+summary: "Hub MRM tab: reporting roll-up. Follow-up built: no restriction, tab opens on the viewer's account role."
 ---
 
 # Account Management Hub — MRM reporting and views by role
@@ -306,6 +306,31 @@ Open before development:
 5. Whether "View all" is remembered between visits. Adherence does not.
 6. Until the follow-up ships, a user with `MRM` and not `All MRMs` sees
    only the meetings they ran.
+
+## Role presets, as built (2026-12-23) — committed locally, not pushed
+
+Branch `mrm_role_presets` in udab-server and udab-client, three commits each,
+to go out as one PR per repo and one deploy (Tomas).
+
+1. **Remove `All MRMs`.** `MRM` shows every meeting. All server-side scoping
+   is gone, with the "MRMs you ran" notice and the missing-Salesforce-id
+   warning.
+2. **VP filter.** `vp_ids` on every `/account-mrms` route and a `vps` list in
+   `/filters`. The VP is `sf_account.Sales_Manager_Director__c` (Tomas: fine
+   as an approximation; may change later).
+3. **Open on the viewer's role.** `/filters` returns
+   `viewer: {role, sf_user_id}`, where role is the narrowest the viewer holds
+   on a Hub account: `account_owner`, then `success_lead`, then `vp`. The
+   client sets that one filter and shows a banner ("Showing the accounts you
+   own" and so on) with "View all", which clears it. The banner shows only
+   while that filter holds exactly the viewer. Nothing is remembered between
+   visits.
+
+- Anyone else opens on everything, this month. Partner Account Managers get
+  no preset (Tomas: Anna did not mention them).
+- Clear filters also drops the preset.
+- A local database has no `Sales_Manager_Director__c` values, so the VP list
+  is empty there; PROD has 954 of 967.
 
 ## Before deploy
 
