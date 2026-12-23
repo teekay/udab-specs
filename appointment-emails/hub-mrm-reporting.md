@@ -307,7 +307,7 @@ Open before development:
 6. Until the follow-up ships, a user with `MRM` and not `All MRMs` sees
    only the meetings they ran.
 
-## Role presets, as built (2026-12-23) — committed locally, not pushed
+## Role presets, as built (2026-12-23) — PRs open: udab-server #980, udab-client #459
 
 Branch `mrm_role_presets` in udab-server and udab-client, three commits each,
 to go out as one PR per repo and one deploy (Tomas).

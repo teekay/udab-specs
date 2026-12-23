@@ -73,7 +73,7 @@ Spec: [mrm-grader-fix.md](mrm-grader-fix.md).
 - **A `--call-id` run cannot score a meeting whose accounts are no longer
   Active.** It is settled as `no_active_pipeline_account`.
 
-## MRM role presets — built, not pushed (2026-12-23, `mrm_role_presets` in both repos)
+## MRM role presets — PRs open (2026-12-23, server #980, client #459)
 
 Spec: [hub-mrm-reporting.md](hub-mrm-reporting.md), "Role presets, as built".
 Supersedes the restriction described in the next section.
