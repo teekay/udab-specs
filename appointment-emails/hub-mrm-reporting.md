@@ -251,6 +251,32 @@ PROD read replica, 2026-12-23, 967 Active Pipeline Client accounts:
 - 15 scored MRMs have a matched runner who is on none of the meeting's
   accounts as Owner, Success Lead or Current PSR.
 
+## A default view, not a restriction (Anna, 2026-12-23) — not built
+
+Anna: "it should set that view for them, but give them the ability to exit
+and view all (and then be able to apply filters). This should be similar to
+how we have it functioning for talk track adherence reporting [...] For any
+user that is NOT one of those roles, it would just be a 'view all' but
+default to this month for dates."
+
+- **Adherence reporting restricts nothing.** `Adherence Reporting` shows every
+  call. `/call-adherence-engage/filter-options` returns a `viewer` persona
+  (account owner, then sales manager with direct reports, then rep) and the
+  page presets that filter under a banner with a "View all" button
+  (`Adherence.vue`, `adherence_engage_reporting.viewer`).
+- **Read that way, Anna asks for a preset by account role** (VP, Success
+  Lead, Account Owner), and everyone with `MRM` can see every MRM.
+- **The only people this treats differently from Engage are non-leaders who
+  run MRMs**, in practice Partner Account Managers. Engage's leaders
+  (`manager`, `trainer`, `admin`, `success`) already see everything and open
+  on their own VP group or book; its only other rule is "anyone else reads
+  the meetings they ran" (`api/_mrm.js`).
+- PROD read replica, 2026-12-23: 45 active Salesforce users hold a Partner
+  Account Manager title; 1 has an app login (role SDR). All 10 Directors and
+  both Partner Success Managers who ran MRMs have one (role Outbound
+  Manager). Scored MRMs by runner's title: Directors 364, Partner Account
+  Managers 106, Partner Success Managers 60, others 14.
+
 ## Before deploy
 
 - Create logins, with a correct `sfdc_id`, for the people who run MRMs and
