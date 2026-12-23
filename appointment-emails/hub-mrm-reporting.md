@@ -283,7 +283,8 @@ Anna, same day: "in engage their views are a lot more strict. This would be
 something different within AIQ." Her Loom ("Viewing Adherence Reporting by
 Role Hierarchy") walks the adherence page as the model.
 
-Planned change to the `mrm_reporting` build, before it is committed:
+Planned change, as a follow-up PR on master (the build is merged and, since
+#973 precedes the `p2` grader fix now running on PROD, live there):
 
 - Remove `All MRMs` and all server-side scoping. `MRM` shows every MRM.
 - Preset the filters from the viewer's role on the account, under a banner
@@ -291,9 +292,10 @@ Planned change to the `mrm_reporting` build, before it is committed:
 
 Open before development:
 
-1. PR shape: one PR (reporting view plus preset), or the reporting view
-   first and the preset second. `All MRMs` exists only on the uncommitted
-   branch, so there is nothing to remove from master.
+1. `All MRMs` is on master and PROD. PROD read replica, 2026-12-23: no
+   role holds `MRM` or `All MRMs`; 4 users hold one or both as a personal
+   grant. Removing the permission leaves a dead string on any of those
+   users, which is harmless.
 2. VP source: `Sales_Manager_Director__c` (mirrored, no migration) or a new
    `Vice_President__c` column. Either way the filter bar needs a VP filter,
    which it does not have today.
@@ -302,8 +304,8 @@ Open before development:
 4. Whether someone who only ran MRMs (a Partner Account Manager) gets a
    "your MRMs" preset. Anna's text says no: view all.
 5. Whether "View all" is remembered between visits. Adherence does not.
-6. Rebase onto master: #975 (prompt `p2`) changed `account_mrms.py`, its
-   schema and its tests.
+6. Until the follow-up ships, a user with `MRM` and not `All MRMs` sees
+   only the meetings they ran.
 
 ## Before deploy
 
