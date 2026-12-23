@@ -44,6 +44,7 @@ Reading rule: open the area's `NOTES.md` first, then only active specs (draft/re
 
 | doc | kind | status | updated | summary |
 |---|---|---|---|---|
+| [hub-mrm-saved-view.md](appointment-emails/hub-mrm-saved-view.md) | spec | draft | 2026-12-23 | Hub MRM tab: remember each user's filters and view, as the call tabs do. Draft; ask Anna first. |
 | [hub-mrm-reporting.md](appointment-emails/hub-mrm-reporting.md) | spec | in-progress | 2026-12-23 | Hub MRM tab: reporting roll-up. Follow-up built: no restriction, tab opens on the viewer's account role. |
 | [mrm-grader-fix.md](appointment-emails/mrm-grader-fix.md) | spec | in-progress | 2026-12-22 | MRM tab: the client's fairer grading prompt (p2), a quote per item. PRs open (server #975, client #457); then regrade. |
 | [insights-export.md](appointment-emails/insights-export.md) | spec | in-progress | 2026-11-10 | Hub: CSV per transcribed call with the table's visible columns (call facts + AI insights), selected rows or a job. |
