@@ -2,12 +2,40 @@
 kind: notes
 status: done
 area: appointment-emails
-updated: 2026-12-07
+updated: 2026-12-28
 repos: [udab-server, udab-client]
 summary: "Living reference: how the Appointment Calls queue works today (population, kinds, transcript state, export); specs are history."
 ---
 
 # Appointment Calls queue — how it works today
+
+## Dev outcome filter on Appointments — PRs open (2026-12-28, server #986, client #462)
+
+Client ask via Anna: the Dev outcome filter Pitches has, on Appointments
+too, opening on "Appt A" only (appointments that still stand).
+
+- **Opposite storage to Pitches.** Pitches stores what to leave out
+  (`devOutcomesExcluded` → `dev_outcomes_exclude`, default `['Appt A']`).
+  Appointments stores what is ticked (`devOutcomesIncluded` →
+  `dev_outcomes`, default `['Appt A']`; empty = all, like Grade). "Only
+  Appt A" as an exclusion would need every other outcome and would let
+  a new Salesforce value through by default.
+- Two separate saved selections, so neither tab's default follows the
+  user to the other. A view saved before the filter opens on the
+  default; an explicit `[]` is kept.
+- Server: `dev_outcomes` (CSV, `__blank__` = no outcome) on the list
+  route and the export request; both params can be combined. No
+  migration. The contact + lead joins are now always on for the
+  Appointments count by default; not timed on PROD.
+- Same picker and semantics as Pitches otherwise: the outcome as it
+  stands now, options from `/filters`. "Select all" stores the listed
+  values, so a later Salesforce value stays out until re-ticked;
+  unticking everything is the true "all".
+- Deploy the server first: without it the param is ignored and the tab
+  shows every outcome.
+- Local: watchmedo did not restart uvicorn on the edit; `docker restart
+  udab-server` did. Local data has 3 Appt A among 41,008 appointment
+  calls (All time).
 
 ## Appointments page: contact links — built, not merged (2026-12-07, `appt-email-contact-link` in both repos)
 
