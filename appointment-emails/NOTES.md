@@ -26,7 +26,13 @@ too, opening on "Appt A" only (appointments that still stand).
 - Server: `dev_outcomes` (CSV, `__blank__` = no outcome) on the list
   route and the export request; both params can be combined. No
   migration. The contact + lead joins are now always on for the
-  Appointments count by default; not timed on PROD.
+  Appointments count and key queries by default. PROD replica,
+  2026-12-28, warm, 3 runs each, default view (Active, this month,
+  urgency sort): count 0.41 s → 0.44 s, page keys 0.39 s → 0.45 s;
+  All time: count 0.89 s → 1.19 s, keys 0.99 s → 1.33 s. Both joins
+  are `eq_ref` on `sf_id`; the cost grows with the rows in range.
+- PROD, same day: "Appt A" keeps 3,412 of 3,986 appointment calls this
+  month (86 %), 34,407 of 39,504 all time (87 %).
 - Same picker and semantics as Pitches otherwise: the outcome as it
   stands now, options from `/filters`. "Select all" stores the listed
   values, so a later Salesforce value stays out until re-ticked;
