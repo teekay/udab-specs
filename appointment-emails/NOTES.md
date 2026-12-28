@@ -180,7 +180,7 @@ step, as with `KIND_LABELS`. Fixed in passing:
 round 4, so "Download all" silently dropped them. Tests: server 97 in
 `test_appointment_calls.py`, client whole suite 1,802.
 
-## Client feedback round, 2026-10-22 — built, unmerged (`hub-misc-feat` in both repos)
+## Client feedback round, 2026-10-22 — merged (server #839, client #389)
 
 The client's Google Doc (11 items, three Loom videos; the intermediary
 relays the asks and adds her own proposals). Built this round, both
