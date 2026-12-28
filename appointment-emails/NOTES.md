@@ -9,6 +9,25 @@ summary: "Living reference: how the Appointment Calls queue works today (populat
 
 # Appointment Calls queue — how it works today
 
+## Filter bar grouping — in client #462 (2026-12-28)
+
+Tomas's idea, Anna approved and set the order. Front-end only.
+
+- Four captioned groups on both tabs: **Account** (Account Status,
+  Account, Industry), **Account team** (Owner, Team, Success Lead,
+  Sales Manager), **Call** (Date Range, Call Result, Rep, Search),
+  **Outcome and scoring** (Dev outcome, grade or the pitch AI filters,
+  Salesmanship, Recording). The bar no longer follows the Talk Track
+  Adherence order.
+- "n changed" beside a caption counts that group's filters that differ
+  from the default (`FILTER_GROUPS` / `changedIn` in the filter bar).
+- **Parent Account filter removed** (Anna: not needed): not shown,
+  stored or sent. The server still takes `parent_account_ids` and
+  `/filters` still returns `parent_accounts`, so it can come back
+  client-side only.
+- The "Callback status" coming-soon placeholder is gone; no placeholder
+  filters remain.
+
 ## Dev outcome filter on Appointments — PRs open (2026-12-28, server #986, client #462)
 
 Client ask via Anna: the Dev outcome filter Pitches has, on Appointments
