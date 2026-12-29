@@ -36,13 +36,15 @@ constraint: the Hub's list is tuned around one index range on `sf_task`
 - **D3. Appointments whose call carries a non-appointment result stay
   out** (111 since November). "If the result was Line busy nobody cares."
 
-## Open before the build
+## Fresh bookings (Tomas, 2026-12-29)
 
-- [ ] **Settle delay.** A booking shows as a no-call row only once it is
-  24 hours old, so a call that is still on its way to the mirror does not
-  flash up as "No call found" and then turn into a call row. 4 of the 21
-  Cold Call rows today were exactly that. Proposed 24 h; not measured how
-  long the Task normally takes.
+No delay: a no-call row shows as soon as the draft exists. What changes
+with age is the wording. Orum sometimes delivers the call later, so for
+the first `NO_CALL_SETTLE_HOURS` (24, a constant in the service) after the
+booking the row reads "No call yet", meaning one may still arrive; after
+that it reads "No call found". The item carries `call_state`
+(`awaiting` | `none`). When the call does arrive, the guard drops the
+appointment row and the call row takes its place.
 
 ## Row source
 
@@ -60,7 +62,6 @@ A draft becomes a Hub row when all of these hold:
 - its account passes the Hub's account rule (Pipeline Client, status filter)
 - **no Hub call exists for the contact** from 30 days before the booking
   to 1 day after (`NOT EXISTS` on `ix_sf_task_who_deleted_disposition`)
-- the booking is at least 24 hours old (settle delay, see above)
 
 The last rule is what keeps rows from doubling. A draft with no matched
 Task is often an appointment whose call the matcher did not link: all
