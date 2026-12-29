@@ -214,11 +214,16 @@ since November; the rest show the reason line only.
   (`sf_history_id LIKE '017HUBDEMO%'` in the local dev DB).
 - Count label: "41 calls · 3 appointments booked without a call"; the
   second half only when there are any.
-- The channel is a small SVG mark where the export checkbox would be
-  (`AppointmentCallChannelIcon.vue`: LinkedIn logo, envelope, form, QR,
-  phone, struck-through phone), since such a row cannot be exported. Only
-  "No call found" / "No call yet" also say so in words, in the Call Result
-  cell (Tomas, 2026-12-29: graphical, at the row start, no extra space).
+- The channel is a small SVG mark pinned to the top of the select cell,
+  above the checkbox (`AppointmentCallChannelIcon.vue`: LinkedIn logo,
+  envelope, form, QR, phone, struck-through phone). The checkbox stays,
+  disabled ("No call to export"). Only "No call found" / "No call yet"
+  also say so in words, in the Call Result cell. Tomas, 2026-12-29:
+  graphical, at the row start, no extra space, and not in the checkbox's
+  place.
+- Exports keep the transcribed-only rule (Tomas, 2026-12-29, "for now").
+  Open thought: the insights CSV is meant to mirror the table, so
+  no-call appointments (and un-transcribed calls) are missing from it.
 - Not done: the contact-name sort puts a row whose contact is missing from
   the mirror first ascending, as it does for calls.
 
