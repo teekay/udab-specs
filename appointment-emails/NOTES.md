@@ -9,7 +9,7 @@ summary: "Living reference: how the Appointment Calls queue works today (populat
 
 # Appointment Calls queue — how it works today
 
-## Appointments booked without a call — built, unmerged (2026-12-29, `hub-no-call-appointments` in both repos)
+## Appointments booked without a call — PRs open 2026-12-29 (server #990, client #465)
 
 Spec: [hub-no-call-appointments.md](hub-no-call-appointments.md) (PROD
 sizing, timings and rows read). No migration.

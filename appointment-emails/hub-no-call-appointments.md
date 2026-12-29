@@ -4,7 +4,7 @@ status: in-progress
 area: appointment-emails
 updated: 2026-12-29
 repos: [udab-server, udab-client]
-summary: "Hub MVP: appointments booked without a call as Appointments rows, from briefing drafts. Built, unmerged; no migration."
+summary: "Hub MVP: appointments booked without a call as Appointments rows, from briefing drafts. PRs open (#990, #465)."
 ---
 
 # Account Management Hub — appointments booked without a call
@@ -196,7 +196,7 @@ since November; the rest show the reason line only.
 - A grading card for non-call appointments.
 - Backfill before 2026-07-28.
 
-## Built (2026-12-29, branch `hub-no-call-appointments` in both repos, uncommitted)
+## Built (2026-12-29, branch `hub-no-call-appointments` in both repos)
 
 - Server: the branch lives in `app/services/appointment_calls.py` under
   "appointments booked without a call". The Hub route calls `list_rows`,
@@ -241,9 +241,12 @@ since November; the rest show the reason line only.
 - Not done: the contact-name sort puts a row whose contact is missing from
   the mirror first ascending, as it does for calls.
 
-## Review round (Codex, 2026-12-29) — all points resolved, uncommitted
+## Review round (Codex, 2026-12-29) — all points resolved
 
-On top of server `76f689b9` and client `a4032f1`. Verified by the reviewer
+PRs open 2026-12-29: server #990, client #465, three commits each (the
+feature; the review fixes; the building image for appointment rows on
+its own, so it can be dropped: without it these rows show the meeting
+address and the map link only). Verified by the reviewer
 on a fresh test DB (130 server tests) and in the Vue container (2,146
 client tests, lint).
 
