@@ -22,7 +22,10 @@ sizing, timings and rows read). No migration.
 - **"No matched Task" is not "no call".** All time on PROD, 847 drafts have
   no Task but only 302 have no Hub call on the contact from 30 days before
   the booking to a day after. The `NOT EXISTS` guard is what stops double
-  rows; do not drop it for speed.
+  rows; do not drop it for speed. It only counts Tasks the Hub itself
+  lists (population rules, account included).
+- **Exports and "Download all" are calls only**: use the call count
+  (`total - no_call_total`), never `total`, for anything about exports.
 - **The lead source decides the wording.** LinkedIn, Blast Email, landing
   page and QR name the channel. Anything else (in practice "Cold Call")
   reads "No call found": Salesforce claims a call that is not on record.

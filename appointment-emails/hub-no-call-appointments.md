@@ -61,7 +61,11 @@ A draft becomes a Hub row when all of these hold:
   TOC draft carries that appointment)
 - its account passes the Hub's account rule (Pipeline Client, status filter)
 - **no Hub call exists for the contact** from 30 days before the booking
-  to 1 day after (`NOT EXISTS` on `ix_sf_task_who_deleted_disposition`)
+  to 1 day after (`NOT EXISTS` on `ix_sf_task_who_deleted_disposition`).
+  "Hub call" means a Task in the Hub's own population: appointment or
+  pitch result, not deleted, on a Pipeline Client account in any Hub
+  status, since the Hub's date floor. A Task with no account or on an
+  account the Hub leaves out hides nothing (review, 2026-12-29).
 
 The last rule is what keeps rows from doubling. A draft with no matched
 Task is often an appointment whose call the matcher did not link: all
@@ -208,8 +212,8 @@ since November; the rest show the reason line only.
   `src/constants/appointment-calls.js`; `noRecordingReason` answers for
   appointment rows, so every placeholder that leaned on it follows. The
   flyout shows Booking and Meeting only.
-- Tests: 11 server tests (`TestNoCallAppointments`), 9 client tests; the
-  Hub files pass in both repos (120 server, 185 client).
+- Tests: `TestNoCallAppointments` on the server and the Hub client files;
+  see the review round below for the final counts.
 - Seen in a browser on the local stack with three hand-made drafts
   (`sf_history_id LIKE '017HUBDEMO%'` in the local dev DB).
 - Count label: "41 calls · 3 appointments booked without a call"; the
@@ -236,6 +240,44 @@ since November; the rest show the reason line only.
   no-call appointments (and un-transcribed calls) are missing from it.
 - Not done: the contact-name sort puts a row whose contact is missing from
   the mirror first ascending, as it does for calls.
+
+## Review round (Codex, 2026-12-29) — all points resolved, uncommitted
+
+On top of server `76f689b9` and client `a4032f1`. Verified by the reviewer
+on a fresh test DB (130 server tests) and in the Vue container (2,146
+client tests, lint).
+
+- Download all counts and offers calls only (`callTotal`); an account
+  with nothing but no-call bookings cannot start an empty job.
+- Search matches the draft's own `contact_name` when the contact is not in
+  the mirror, since that is the name the row shows.
+- Building image for appointment rows:
+  `GET /appointment-calls/appointments/{id}/building-image` (the
+  briefing's stored shot, else a satellite shot cached in S3 under
+  `appt-<id>`); flyout and table thumbnail use it.
+- Dev outcome options count the contacts of eligible drafts too.
+- Duration sorts nulls last in the mixed list
+  (`MIXED_NULLS_LAST_SORTS`); both branches and the merge share
+  `_mixed_ordering`. A call with no duration therefore sorts last
+  ascending in the mixed list and first in the call-only list.
+- A flyout refresh that gets a 404 for an appointment closes the flyout,
+  says so neutrally and reloads the list, stepping back from a page the
+  row was alone on. The row may be gone because its call arrived or
+  because it stopped qualifying.
+- Email replies show their own time each; `origin_on` is shown for notes
+  only. No origin card when there is no text. New time labels say CT (the
+  older "Called … CST" on call rows is wrong in summer and untouched).
+- Wording everywhere: "no matching call was found for this appointment",
+  never "no call is logged on the contact" (the contact may have other
+  calls, and `noted_call` can hold a recording without a Task).
+- The mark and the checkbox are a three-slot stack in the select cell
+  (mark, box, equal spacer), so they cannot overlap in one-line rows and
+  the boxes stay aligned.
+- Re-timed on the PROD reader with the tightened guard: mixed count 51 ms
+  this month (35,940 rows read), 648 ms since January (159,689); in line
+  with the earlier figures.
+- Known and accepted: the Opportunity grade shows in the table but not in
+  an appointment's flyout, which has Booking and Meeting only.
 
 ## Status filter — postponed (Tomas, 2026-12-29)
 
