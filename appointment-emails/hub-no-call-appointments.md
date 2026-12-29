@@ -134,8 +134,11 @@ accounts, 50-row page.
 - The mixed page is two or three statements instead of one; inside the VPC
   the extra round trips are about a millisecond each.
 - `/filters` (cached five minutes per process): 464,060 → 503,720 rows
-  read. From this machine the statement takes about 12 s either way, most
-  of it 13,100 result rows crossing the VPN; not measured in the VPC.
+  read. `EXPLAIN ANALYZE` puts the existing statement at 1.8 s on the
+  server: 1.3 s ranging 286,068 population Tasks into 25,103 distinct
+  (account, rep) pairs, the rest the joins. The 12 s first seen from this
+  machine was 13,104 rows (3.3 MB) crossing the VPN. It grows with the
+  population since 2026-01-01, as does the 0.5 s all-time count.
 
 ### Character sets (found by the rows-read count)
 
@@ -192,8 +195,12 @@ since November; the rest show the reason line only.
 ## Built (2026-12-29, branch `hub-no-call-appointments` in both repos, uncommitted)
 
 - Server: the branch lives in `app/services/appointment_calls.py` under
-  "appointments booked without a call"; `list_calls` hands over to
-  `_list_mixed` when `no_call_rows_apply(filters)`. New route
+  "appointments booked without a call". The Hub route calls `list_rows`,
+  which runs `_list_mixed` when `no_call_rows_apply(filters)` and
+  `list_calls` otherwise. `list_calls` itself is unchanged and calls only:
+  the call analysis API (`app/services/call_analysis_api.py`) reads it, and
+  the first cut of this build would have fed it appointment rows. The list
+  response carries `no_call_total`. New route
   `GET /appointment-calls/appointments/{id}`. Item fields `row_type`,
   `appointment_email_id`, `channel`, `call_state`, `origin`;
   `sf_task_sf_id` and `sf_task_url` are now optional.
@@ -201,12 +208,17 @@ since November; the rest show the reason line only.
   `src/constants/appointment-calls.js`; `noRecordingReason` answers for
   appointment rows, so every placeholder that leaned on it follows. The
   flyout shows Booking and Meeting only.
-- Tests: 10 server tests (`TestNoCallAppointments`), 8 client tests; the
-  Hub files pass in both repos (119 server, 184 client).
+- Tests: 11 server tests (`TestNoCallAppointments`), 9 client tests; the
+  Hub files pass in both repos (120 server, 185 client).
 - Seen in a browser on the local stack with three hand-made drafts
   (`sf_history_id LIKE '017HUBDEMO%'` in the local dev DB).
-- The count label above the table still reads "N calls" with appointment
-  rows in it.
+- Count label: "41 calls · 3 appointments booked without a call"; the
+  second half only when there are any.
+- The channel is a small SVG mark where the export checkbox would be
+  (`AppointmentCallChannelIcon.vue`: LinkedIn logo, envelope, form, QR,
+  phone, struck-through phone), since such a row cannot be exported. Only
+  "No call found" / "No call yet" also say so in words, in the Call Result
+  cell (Tomas, 2026-12-29: graphical, at the row start, no extra space).
 - Not done: the contact-name sort puts a row whose contact is missing from
   the mirror first ascending, as it does for calls.
 

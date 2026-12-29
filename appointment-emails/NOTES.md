@@ -29,6 +29,9 @@ sizing, timings and rows read). No migration.
   Inside `NO_CALL_SETTLE_HOURS` (24) of the booking it reads "No call yet",
   because Orum can deliver late; the row turns into a call row when the
   Task arrives.
+- **`list_calls` is calls only; the Hub route uses `list_rows`.** The call
+  analysis API builds on `list_calls`, so appointment rows must never
+  reach it.
 - **Call-only filters switch the branch off** (`no_call_rows_apply`): kinds
   without `booking`, Recording = has, Salesmanship, the insight filters.
   Those requests run the call-only statements unchanged.
