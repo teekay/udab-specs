@@ -30,9 +30,9 @@ constraint: the Hub's list is tuned around one index range on `sf_task`
   that Salesforce names a cold call as the source but no call is logged on
   the contact. Profile of the 21 such rows since November (replica,
   2026-12-29): 4 were booked the same day (the Task had not reached the
-  mirror yet), 6 sit on the internal training account, 14 have no call on
-  the contact in the 30 days before the booking, and none has a
-  conversation-length call.
+  mirror yet), 5 sit on the internal training account, 18 have no call at
+  all on the contact in the 30 days before the booking, and the other 3
+  have only No Operator or voicemail results.
 - **D3. Appointments whose call carries a non-appointment result stay
   out** (111 since November). "If the result was Line busy nobody cares."
 
