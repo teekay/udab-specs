@@ -214,13 +214,23 @@ since November; the rest show the reason line only.
   (`sf_history_id LIKE '017HUBDEMO%'` in the local dev DB).
 - Count label: "41 calls · 3 appointments booked without a call"; the
   second half only when there are any.
-- The channel is a small SVG mark pinned to the top of the select cell,
-  above the checkbox (`AppointmentCallChannelIcon.vue`: LinkedIn logo,
-  envelope, form, QR, phone, struck-through phone). The checkbox stays,
-  disabled ("No call to export"). Only "No call found" / "No call yet"
-  also say so in words, in the Call Result cell. Tomas, 2026-12-29:
-  graphical, at the row start, no extra space, and not in the checkbox's
-  place.
+- **Row marks** (`AppointmentCallRowMark.vue`, `rowMark()`): every row that
+  is not a transcribed, analysed call carries one small SVG mark pinned to
+  the top of the select cell, above the checkbox; a default row has none.
+  Nine glyphs: LinkedIn logo, envelope, form, QR, struck phone (no call
+  found), clock (anything still on its way: queued, transcribing, insights
+  pending, "no recording yet", "no call yet"), muted microphone (no
+  recording), warning triangle (failed), circle-minus (left out by design:
+  not transcribed, too short, not analysed). The tooltip is the native
+  `title`, like the rest of the Hub: label, then the reason the cells
+  already give. The checkbox stays, disabled where nothing can be
+  exported. Only "No call found" / "No call yet" also say so in words, in
+  the Call Result cell.
+- Decided with Tomas, 2026-12-29: marks on exceptions only; icons with
+  tooltips and no legend yet (internal users on laptops with a mouse will
+  learn them); a filter on this state comes later as its own commit (the
+  transcript-state filter costs four subqueries per row, check first); no
+  merging of repeated placeholder cells, to keep changes incremental.
 - Exports keep the transcribed-only rule (Tomas, 2026-12-29, "for now").
   Open thought: the insights CSV is meant to mirror the table, so
   no-call appointments (and un-transcribed calls) are missing from it.

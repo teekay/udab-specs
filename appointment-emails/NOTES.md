@@ -32,6 +32,10 @@ sizing, timings and rows read). No migration.
 - **`list_calls` is calls only; the Hub route uses `list_rows`.** The call
   analysis API builds on `list_calls`, so appointment rows must never
   reach it.
+- **Row marks:** `rowMark(row)` in the client constants decides the mark
+  at the row start for every non-default row (call or appointment) from
+  `insightsState()`; a new state needs an entry in `MARK_BY_STATE` or it
+  falls to the circle-minus.
 - **Call-only filters switch the branch off** (`no_call_rows_apply`): kinds
   without `booking`, Recording = has, Salesmanship, the insight filters.
   Those requests run the call-only statements unchanged.
