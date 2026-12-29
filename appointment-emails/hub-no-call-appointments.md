@@ -21,17 +21,28 @@ This is the design round before the build. Performance is the first
 constraint: the Hub's list is tuned around one index range on `sf_task`
 (see NOTES, "Hub query shape after the performance pass").
 
-## Decisions for Tomas
+## Decisions (Tomas, 2026-12-29)
 
-- [ ] **D1. Show the stored LinkedIn/email text in the flyout in the MVP?**
-  Recommended yes: it is already on the draft (`origin`), and without it
-  the row says only "no call".
-- [ ] **D2. "Cold Call" appointments with no call** (19 of the 41 rows
-  since November) show as "No call found", never as LinkedIn/email.
-  Recommended: include them; they are the same support question.
-- [ ] **D3. Appointments whose call carries a non-appointment result**
-  (111 since November: No Operator, Gatekeeper…) stay out of this MVP.
-  Their draft has a matched Task, so they are not "no call".
+- **D1. The stored LinkedIn/email text shows in the flyout.**
+- **D2. Appointments marked "Cold Call" with no call are included, and
+  flagged** so nobody reads them as a call: the row says "No call found"
+  where the others say "LinkedIn" or "Email", and the flyout spells out
+  that Salesforce names a cold call as the source but no call is logged on
+  the contact. Profile of the 21 such rows since November (replica,
+  2026-12-29): 4 were booked the same day (the Task had not reached the
+  mirror yet), 6 sit on the internal training account, 14 have no call on
+  the contact in the 30 days before the booking, and none has a
+  conversation-length call.
+- **D3. Appointments whose call carries a non-appointment result stay
+  out** (111 since November). "If the result was Line busy nobody cares."
+
+## Open before the build
+
+- [ ] **Settle delay.** A booking shows as a no-call row only once it is
+  24 hours old, so a call that is still on its way to the mirror does not
+  flash up as "No call found" and then turn into a call row. 4 of the 21
+  Cold Call rows today were exactly that. Proposed 24 h; not measured how
+  long the Task normally takes.
 
 ## Row source
 
@@ -49,6 +60,7 @@ A draft becomes a Hub row when all of these hold:
 - its account passes the Hub's account rule (Pipeline Client, status filter)
 - **no Hub call exists for the contact** from 30 days before the booking
   to 1 day after (`NOT EXISTS` on `ix_sf_task_who_deleted_disposition`)
+- the booking is at least 24 hours old (settle delay, see above)
 
 The last rule is what keeps rows from doubling. A draft with no matched
 Task is often an appointment whose call the matcher did not link: all
