@@ -237,6 +237,31 @@ since November; the rest show the reason line only.
 - Not done: the contact-name sort puts a row whose contact is missing from
   the mirror first ascending, as it does for calls.
 
+## Status filter — postponed (Tomas, 2026-12-29)
+
+Assessed, not built. It would sit in the filter bar's "Call" group, renamed
+for the wider scope ("Call or booking" proposed), as a multi-select
+"Status" over the meanings the row marks show: Analysed, In progress, No
+recording, Failed, Left out, No call (optionally split by channel).
+
+- Cost on the PROD reader (Appointments view, Active accounts; count
+  statements, round trip subtracted): no state filter 38 ms this month /
+  516 ms since January; `failed` 54 / 653 ms; `no recording` 39–49 /
+  about 345 ms; `analysed` 75 / 1,373 ms. Only the default state is dear,
+  because it needs the insight join on every row, as the insight filters
+  do. The older note that a transcript-state filter costs "four
+  subqueries per population row" overstates it.
+- Mix this month: 4,050 of 4,164 calls are analysed (97%); 79 too short,
+  23 insights failed, 7 no recording, 1 transcript failed, 4 otherwise
+  not analysed; plus about 24 no-call appointments.
+- The client derives the state today, with three time rules (recording
+  expected within an hour, call within `NO_CALL_SETTLE_HOURS`, the
+  transcription window). A server filter must repeat them; move the
+  derivation to the server and send the state on the item so the mark and
+  the filter cannot disagree.
+- Only no-call values selected: skip the call branch. Only call values:
+  skip the appointment branch.
+
 ## Test plan
 
 - With the branch off, `list_calls` does not enter the mixed path.
