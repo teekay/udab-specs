@@ -2,12 +2,45 @@
 kind: notes
 status: done
 area: appointment-emails
-updated: 2026-12-28
+updated: 2026-12-29
 repos: [udab-server, udab-client]
 summary: "Living reference: how the Appointment Calls queue works today (population, kinds, transcript state, export); specs are history."
 ---
 
 # Appointment Calls queue — how it works today
+
+## Appointments booked without a call — built, unmerged (2026-12-29, `hub-no-call-appointments` in both repos)
+
+Spec: [hub-no-call-appointments.md](hub-no-call-appointments.md) (PROD
+sizing, timings and rows read). No migration.
+
+- **A Hub row is a call or an appointment.** A briefing draft with no
+  matched Task and no Hub call on its contact around the booking is a row
+  of kind `booking` with `row_type: "appointment"`, keyed
+  `appt-<draft id>` client-side. Everything call-shaped is empty with a
+  reason from `noCallInfo()`.
+- **"No matched Task" is not "no call".** All time on PROD, 847 drafts have
+  no Task but only 302 have no Hub call on the contact from 30 days before
+  the booking to a day after. The `NOT EXISTS` guard is what stops double
+  rows; do not drop it for speed.
+- **The lead source decides the wording.** LinkedIn, Blast Email, landing
+  page and QR name the channel. Anything else (in practice "Cold Call")
+  reads "No call found": Salesforce claims a call that is not on record.
+  Inside `NO_CALL_SETTLE_HOURS` (24) of the booking it reads "No call yet",
+  because Orum can deliver late; the row turns into a call row when the
+  Task arrives.
+- **Call-only filters switch the branch off** (`no_call_rows_apply`): kinds
+  without `booking`, Recording = has, Salesmanship, the insight filters.
+  Those requests run the call-only statements unchanged.
+- **PROD charset trap:** `sp_appointment_email.flipped_by_id` is utf8mb4,
+  the mirror ids latin1. Join it through `_booked_by` (a latin1 cast) or
+  the `sf_user` lookup scans the table. Local is latin1 throughout, so
+  only a rows-read check on the replica shows it.
+- **Appointments whose call carries a non-appointment result stay out**
+  (111 since November; Tomas: "if the result was Line busy nobody cares").
+- **MediaJuice (the trigger) is a LinkedIn account**: every draft since
+  September has lead source LinkedIn; five November/December bookings had
+  no call in the mirror or in live Salesforce.
 
 ## Filter bar grouping — in client #462 (2026-12-28)
 

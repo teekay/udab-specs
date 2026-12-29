@@ -1,10 +1,10 @@
 ---
 kind: spec
-status: draft
+status: in-progress
 area: appointment-emails
 updated: 2026-12-29
 repos: [udab-server, udab-client]
-summary: "Hub MVP: appointments booked without a call as Appointments rows, from briefing drafts. Timed on PROD; no migration."
+summary: "Hub MVP: appointments booked without a call as Appointments rows, from briefing drafts. Built, unmerged; no migration."
 ---
 
 # Account Management Hub — appointments booked without a call
@@ -91,8 +91,9 @@ The task branch must not change. Three rules follow from that.
 1. **The appointment branch is switched off in Python** whenever a filter
    cannot match it: kinds without `booking` (the whole Pitches view),
    Recording = has, any insight filter (heat, asks, DQ), Salesmanship. In
-   those requests the SQL is byte-identical to today's; a golden-SQL test
-   pins that.
+   those requests `list_calls` runs today's statements (checked by diffing
+   the compiled SQL before and after the build over ten filter sets and four
+   sorts; a test pins that the mixed path is not entered).
 2. **Keys are a `UNION ALL` of two sorted, limited branches**, each
    `ORDER BY … LIMIT offset + per_page`, with the outer query ordering and
    limiting again. The task branch keeps its plan
@@ -108,32 +109,50 @@ branches: Task → `WhoId`, `CreatedDate`, `OwnerId`; draft → `contact_id`,
 (duration, insight columns, salesmanship) sort as NULL, which the existing
 nulls-last rule already handles.
 
-### Timings (PROD reader, 2026-12-29, three runs, 200-row page, urgency sort)
+### Measured on the PROD reader (2026-12-29, the built statements)
 
-Round trip over the VPN is about 0.2 s, included in every figure.
+The statements SQLAlchemy emits, old path against new, in one read-only
+session: median of nine runs, VPN round trip (≈ 0.2 s) subtracted, plus
+rows read per statement from `Handler_read%` (deterministic, unlike the
+timings, which wander by ±100 ms over the VPN). Appointments view, Active
+accounts, 50-row page.
 
-| Query | This month | Since 2026-01-01 |
+| Statement | This month | Since 2026-01-01 |
 |---|---|---|
-| Task keys, today | 0.20–0.31 s | 0.85–0.93 s |
-| Union keys | 0.23–0.30 s | 0.86–1.00 s |
-| Task count, today | 0.20–0.24 s | 0.73–0.75 s |
-| Appointment count (added) | 0.17–0.18 s | 0.21–0.22 s |
+| Count, call-only | 18–20 ms, 9,014 rows | 512–531 ms, 121,604 rows |
+| Count, mixed | 29–38 ms, 35,743 rows | 524–634 ms, 158,977 rows |
+| Keys + items, call-only (one statement), urgency sort | 238 ms | 1,145 ms |
+| Keys, then items, mixed, urgency sort | 98 + 225 ms | 736 + 341 ms |
+| Same, call date sort | 240 → 21 + 226 + 13 ms | 737 → 327 + 226 + 19 ms |
 
-The union is within run-to-run noise of today's key query. The added
-count is at the round-trip floor and runs in parallel with the others.
-The appointment branch reads about 845 rows by index merge
-(`sf_task_sf_id` ∩ `rescheduled_from_id`), then one index lookup per
-surviving row for the guard.
+- The appointment branch costs a fixed ≈ 26,000 index-entry reads per
+  statement whatever the date range: the planner intersects
+  `ix_sp_appointment_email_sf_task_sf_id` with
+  `ix_sp_appointment_email_rescheduled_from_id`, and nearly every draft has
+  a NULL there. That is 10–20 ms today and grows with the table (21k rows,
+  about 4.5k a month).
+- The mixed page is two or three statements instead of one; inside the VPC
+  the extra round trips are about a millisecond each.
+- `/filters` (cached five minutes per process): 464,060 → 503,720 rows
+  read. From this machine the statement takes about 12 s either way, most
+  of it 13,100 result rows crossing the VPN; not measured in the VPC.
 
-Hand-written SQL was timed, not the SQLAlchemy output; re-time the real
-statements on the replica before the PR.
+### Character sets (found by the rows-read count)
+
+On PROD `sp_appointment_email.flipped_by_id` is utf8mb4 while every mirror
+id is latin1 (`contact_id` and `account_id` on the draft are latin1 too).
+Joined as is, the `sf_user` lookup scanned all 11,124 users per
+appointment row: 11,151 rows read for a four-row item query. The local
+schema has latin1 throughout, so no test can see this. The service casts
+the column (`_booked_by`); after the cast the same query reads 28 rows.
 
 ### Growth
 
-The branch scales with drafts that have no Task (1,690 in five months),
-not with calls. If it ever shows in timings, the fix is a nullable
-`hub_row` flag on the draft set by the briefing sweeper, which removes the
-guard from the request path. That is a migration; not needed now.
+The branch scales with drafts, not with calls. If it shows in timings, the
+first fix is forcing the `sf_task_sf_id` index (1,690 rows today) in place
+of the intersect; the second a nullable `hub_row` flag on the draft set by
+the briefing sweeper, which also takes the guard off the request path.
+The flag is a migration; neither is needed now.
 
 ## Columns, filters, exports
 
@@ -170,10 +189,30 @@ since November; the rest show the reason line only.
 - A grading card for non-call appointments.
 - Backfill before 2026-07-28.
 
+## Built (2026-12-29, branch `hub-no-call-appointments` in both repos, uncommitted)
+
+- Server: the branch lives in `app/services/appointment_calls.py` under
+  "appointments booked without a call"; `list_calls` hands over to
+  `_list_mixed` when `no_call_rows_apply(filters)`. New route
+  `GET /appointment-calls/appointments/{id}`. Item fields `row_type`,
+  `appointment_email_id`, `channel`, `call_state`, `origin`;
+  `sf_task_sf_id` and `sf_task_url` are now optional.
+- Client: `rowKey`, `isAppointmentRow`, `noCallInfo` in
+  `src/constants/appointment-calls.js`; `noRecordingReason` answers for
+  appointment rows, so every placeholder that leaned on it follows. The
+  flyout shows Booking and Meeting only.
+- Tests: 10 server tests (`TestNoCallAppointments`), 8 client tests; the
+  Hub files pass in both repos (119 server, 184 client).
+- Seen in a browser on the local stack with three hand-made drafts
+  (`sf_history_id LIKE '017HUBDEMO%'` in the local dev DB).
+- The count label above the table still reads "N calls" with appointment
+  rows in it.
+- Not done: the contact-name sort puts a row whose contact is missing from
+  the mirror first ascending, as it does for calls.
+
 ## Test plan
 
-- Golden SQL: with the branch off, list and count statements equal
-  today's.
+- With the branch off, `list_calls` does not enter the mixed path.
 - Branch on: paging across the seam between sources is stable for
   `called_at` and a nulls-last sort, both directions.
 - Guard: a draft with an unlinked Hub call on the contact yields no row.
