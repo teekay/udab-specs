@@ -49,9 +49,9 @@ Gong link, look the email up in `sf_user`.
 
 - Match on the email, case-insensitive, among **active standard** users
   (`IsActive = 1`, `UserType = 'Standard'`).
-- Use it only when exactly one user matches. Two or more, or none, leaves the
-  participant unlinked, as today. `sf_user.Email` is not unique: 509 emails
-  are shared by several users overall, 7 among active standard users.
+- One match: use it. Several: use the one whose `Username` equals the email,
+  if there is exactly one; otherwise leave the participant unlinked, as
+  today. See "Why emails are not unique" below.
 - Gong's own link always wins when present.
 - No matching by name. Every known case resolves by email, and names
   collide.
@@ -79,6 +79,29 @@ Two ways to run it:
 No change. The "Runner not matched" row shrinks or disappears as rows gain an
 id.
 
+## Why emails are not unique
+
+Salesforce requires a unique `Username`, not a unique `Email`. PROD read
+replica, 2026-12-30: `sf_user` holds 11,124 users, of which 7,797 are client
+portal logins (`PowerPartner`) and 428 are active staff (`Standard`). 509
+email addresses belong to more than one user:
+
+- **421 are client portal logins only.** One client contact with several
+  portal users. Never staff; the active-standard filter excludes them.
+- **About 80 pair a staff user with an inactive duplicate or a portal
+  login** of the same person.
+- **7 are shared among active staff users**, and none is two people sharing a
+  mailbox. Five are a person plus a service account that uses their address
+  for notifications: Alyssa Stevenson + "Inbound Business User", Eric Watkins
+  + "Retention User", Lindsey Morales + "Engage Integration User", Nicholas
+  Wulf + "Quality Assurance", Shane Kracht + "Allocations Tool". In each, the
+  person's `Username` equals the email and the service account's does not.
+  The other two are role mailboxes (`integrations@`, `product@`) held only by
+  service accounts, where no `Username` equals the email.
+
+So "exactly one match" alone would leave Eric Watkins unmatched; the
+`Username` tie-break picks the person and still rejects the role mailboxes.
+
 ## Not covered
 
 - Fixing the cause on Abstrakt's side (giving these people Gong seats, or
@@ -92,9 +115,10 @@ id.
 - Both repos have unmerged feature branches checked out
   (`hub-no-call-appointments` on 2026-12-30). Build this in a git worktree
   from `upstream/master`.
-- Tests: a participant with no Gong link and a unique email gets the id; a
-  shared email does not; an inactive or non-standard user does not; Gong's
-  link wins; the relink pass fills old rows and leaves matched ones alone.
+- Tests: a participant with no Gong link and a unique email gets the id; an
+  email shared with a service account resolves to the user whose username is
+  that email; a role mailbox resolves to nobody; an inactive or non-standard
+  user does not match; Gong's link wins; the relink pass fills old rows and leaves matched ones alone.
 
 ## Open
 
