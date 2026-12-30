@@ -153,6 +153,16 @@ appointment row: 11,151 rows read for a four-row item query. The local
 schema has latin1 throughout, so no test can see this. The service casts
 the column (`_booked_by`); after the cast the same query reads 28 rows.
 
+Cause, checked 2026-12-30: no migration states a character set, so a new
+column takes its table's default, and PROD's `sp_appointment_email`
+defaults to utf8mb4 over latin1 original columns while the local table
+defaults to latin1. The cast sits on the draft's value, not on the indexed
+`sf_user.sf_id`, so it costs one 18-character conversion per row and is
+what keeps the index usable. Tomas: no per-column fix; standardizing the
+whole schema on utf8mb4 would be a project of its own. The cast stays
+until then and is harmless afterwards (an indexed utf8mb4 column still
+uses its index against a latin1 value).
+
 ### Growth
 
 The branch scales with drafts, not with calls. If it shows in timings, the
