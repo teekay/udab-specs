@@ -1,16 +1,16 @@
 ---
 kind: spec
-status: draft
+status: ready
 area: appointment-emails
 updated: 2026-12-30
 repos: [udab-server]
-summary: "MRM scorer: when Gong links no Salesforce user to the meeting's runner, match the runner by email. Draft."
+summary: "MRM scorer: when Gong links no Salesforce user to the meeting's runner, match the runner by email. Approved, not built."
 ---
 
 # MRM tab — match the runner to Salesforce by email
 
 Raised by Anna's question on 2026-12-30: "what does runner not matched
-indicate". Not approved. A new PR, udab-server only.
+indicate". Approved by Tomas 2026-12-30. A new PR, udab-server only.
 
 ## Problem
 
@@ -47,11 +47,12 @@ In `prepare()` (`app/services/gong_mrm_score.py`), after reading Gong's own
 links, fill the gaps: for each internal participant with an email and no
 Gong link, look the email up in `sf_user`.
 
-- Match on the email, case-insensitive, among **active standard** users
-  (`IsActive = 1`, `UserType = 'Standard'`).
-- One match: use it. Several: use the one whose `Username` equals the email,
-  if there is exactly one; otherwise leave the participant unlinked, as
-  today. See "Why emails are not unique" below.
+- Match on the email, case-insensitive, among **standard** users
+  (`UserType = 'Standard'`), active or not (Tomas 2026-12-30: people leave
+  between a meeting and its scoring or relinking).
+- One match: use it. Several: the one whose `Username` equals the email, if
+  there is exactly one; failing that, the only active one; otherwise leave
+  the participant unlinked, as today. See "Why emails are not unique" below.
 - Gong's own link always wins when present.
 - No matching by name. Every known case resolves by email, and names
   collide.
@@ -66,13 +67,9 @@ A one-off pass over completed rows with `am_sf_user_id IS NULL`: find the
 participant whose name is `am_name` on that call, apply the same email rule,
 and set the id. No model call, so no cost. 40 rows today.
 
-Two ways to run it:
-
-- **A flag on the existing job (recommended):** `gong-mrm-score
-  --relink-runners`, run once after deploy. No migration; it can be run again
-  later if more gaps appear.
-- **A data migration.** Runs itself on deploy, but puts a data fix in the
-  migration history. Needs Tomas's go-ahead first.
+Run as a flag on the existing job: `gong-mrm-score --relink-runners`, once
+after deploy (Tomas 2026-12-30). No migration; it can be run again later if
+more gaps appear.
 
 ### Client
 
@@ -102,6 +99,24 @@ email addresses belong to more than one user:
 So "exactly one match" alone would leave Eric Watkins unmatched; the
 `Username` tie-break picks the person and still rejects the role mailboxes.
 
+## Matching inactive users too: impact
+
+PROD read replica, 2026-12-30.
+
+- The pool grows from 428 active standard users to 3,042 standard users.
+- Nothing becomes ambiguous. Of the emails held only by inactive standard
+  users, 2,545 have one user and 25 have several, and in all 25 exactly one
+  user's `Username` equals the email.
+- Inactive users keep their own address: on 2,509 of 2,614 the `Username`
+  equals the email, so a departed person's email rarely points at someone
+  else.
+- Among the 136 internal participants (by email) on calls the scorer has
+  read, 125 match an active staff user, 6 match only inactive ones (the name
+  agrees on all 6), and 5 match nobody. So 6 people would be lost under an
+  active-only rule.
+- An inactive runner still shows by name in the report; the people lookup
+  does not filter on active.
+
 ## Not covered
 
 - Fixing the cause on Abstrakt's side (giving these people Gong seats, or
@@ -117,11 +132,9 @@ So "exactly one match" alone would leave Eric Watkins unmatched; the
   from `upstream/master`.
 - Tests: a participant with no Gong link and a unique email gets the id; an
   email shared with a service account resolves to the user whose username is
-  that email; a role mailbox resolves to nobody; an inactive or non-standard
-  user does not match; Gong's link wins; the relink pass fills old rows and leaves matched ones alone.
+  that email; a role mailbox resolves to nobody; an inactive user matches; a non-standard
+  user does not; an active user beats an inactive one sharing the email; Gong's link wins; the relink pass fills old rows and leaves matched ones alone.
 
 ## Open
 
-1. How to run the one-off pass: job flag or migration (Tomas).
-2. Whether to restrict the match to active users. A meeting run by someone
-   who has since left would stay unmatched.
+Nothing.

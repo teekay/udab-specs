@@ -44,7 +44,7 @@ Reading rule: open the area's `NOTES.md` first, then only active specs (draft/re
 
 | doc | kind | status | updated | summary |
 |---|---|---|---|---|
-| [hub-mrm-runner-email-match.md](appointment-emails/hub-mrm-runner-email-match.md) | spec | draft | 2026-12-30 | MRM scorer: when Gong links no Salesforce user to the meeting's runner, match the runner by email. Draft. |
+| [hub-mrm-runner-email-match.md](appointment-emails/hub-mrm-runner-email-match.md) | spec | ready | 2026-12-30 | MRM scorer: when Gong links no Salesforce user to the meeting's runner, match the runner by email. Approved, not built. |
 | [hub-no-call-appointments.md](appointment-emails/hub-no-call-appointments.md) | spec | in-progress | 2026-12-29 | Hub MVP: appointments booked without a call as Appointments rows, from briefing drafts. PRs open (#990, #465). |
 | [hub-mrm-saved-view.md](appointment-emails/hub-mrm-saved-view.md) | spec | draft | 2026-12-23 | Hub MRM tab: remember each user's filters and view, as the call tabs do. Draft; ask Anna first. |
 | [hub-mrm-reporting.md](appointment-emails/hub-mrm-reporting.md) | spec | in-progress | 2026-12-23 | Hub MRM tab: reporting roll-up. Follow-up built: no restriction, tab opens on the viewer's account role. |
