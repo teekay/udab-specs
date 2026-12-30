@@ -4,7 +4,7 @@ status: in-progress
 area: appointment-emails
 updated: 2026-12-30
 repos: [udab-server]
-summary: "MRM scorer: when Gong links no Salesforce user to the meeting's runner, match the runner by email. Built, uncommitted."
+summary: "MRM scorer: match the meeting runner to Salesforce by email when Gong links no user. PR open: udab-server #992."
 ---
 
 # MRM tab — match the runner to Salesforce by email
@@ -128,7 +128,7 @@ PROD read replica, 2026-12-30.
 ## As built (2026-12-30)
 
 Worktree `udab-server-wt-mrm-runner`, branch `mrm_runner_email_match` from
-`upstream/master`; working tree only, not committed.
+`upstream/master`; two commits, PR udab-server #992.
 
 - `users_by_email` and `_with_email_matches` in
   `app/services/gong_mrm_score.py`; `prepare()` fills the gaps Gong left.
