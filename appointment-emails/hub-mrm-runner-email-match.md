@@ -1,10 +1,10 @@
 ---
 kind: spec
-status: ready
+status: in-progress
 area: appointment-emails
 updated: 2026-12-30
 repos: [udab-server]
-summary: "MRM scorer: when Gong links no Salesforce user to the meeting's runner, match the runner by email. Approved, not built."
+summary: "MRM scorer: when Gong links no Salesforce user to the meeting's runner, match the runner by email. Built, uncommitted."
 ---
 
 # MRM tab — match the runner to Salesforce by email
@@ -124,6 +124,28 @@ PROD read replica, 2026-12-30.
   does not depend on it.
 - Recording whether the id came from Gong or from the email match. It would
   need a new column; `am_via` describes the name match, not the link.
+
+## As built (2026-12-30)
+
+Worktree `udab-server-wt-mrm-runner`, branch `mrm_runner_email_match` from
+`upstream/master`; working tree only, not committed.
+
+- `users_by_email` and `_with_email_matches` in
+  `app/services/gong_mrm_score.py`; `prepare()` fills the gaps Gong left.
+- `relink_runners` in the same file, behind `gong-mrm-score
+  --relink-runners` (honours `--dry-run`). It reuses Gong's link first, then
+  the email, for the participant whose name is the row's `am_name`.
+- Simulated on PROD (read replica, 2026-12-30): all 40 rows with no runner id
+  resolve to exactly one staff user (19 scored MRMs, 21 set aside).
+- A worktree cannot use `scripts/test.sh` (the container mounts the main
+  checkout). Run the image against the worktree instead: `docker run --rm
+  --network udab-server_default -v $WT/app:/app -v $WT/tests:/tests -v
+  $WT/migrations:/migrations -v $WT/alembic.ini:/alembic.ini -e
+  DB_CONNECTION_STRING=mysql+pymysql://root:root@mysql/udab_test_wt_runner
+  ... udab-server-fastapi sh -c 'alembic upgrade head && python -m pytest
+  ...'`, with its own `udab_test_*` database.
+
+After deploy: run `gong-mrm-score --relink-runners` once.
 
 ## Build notes
 
